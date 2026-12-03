@@ -78,7 +78,7 @@ export default function InterestScreen() {
             opened this tree. */}
         <button className="icon" aria-label={t("back")} onClick={goBack}><Icon name="chevronLeft" size={22} /></button>
         <h1>{nameOf(it)}</h1>
-        <button className="icon" aria-label={t("editOrb")} onClick={() => openSheet("orb", it.id)}>⋯</button>
+        <button className="icon" aria-label={t("editTree")} onClick={() => openSheet("tree", it.id)}>⋯</button>
       </TopBar>
       <div className="view tree-view">
         {first && <InterestCover interest={it} firstPhoto={first} />}

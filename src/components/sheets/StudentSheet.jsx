@@ -10,7 +10,7 @@ import Tree from "../shared/Tree";
 import Avatar from "../explore/Avatar";
 import Icon from "../shared/Icon";
 
-// Tap a classmate: their (fake) orbs and what you share. No message button —
+// Tap a classmate: their (fake) trees and what you share. No message button —
 // the constitution's hard line is that no outside person can reach the kid.
 export default function StudentSheet({ student }) {
   const { t, lang } = useI18n();
@@ -35,9 +35,9 @@ export default function StudentSheet({ student }) {
         <span>{shared.length ? t("sharesWith") + " " + sharedNames : t("sharesNone")}</span>
       </div>
 
-      <div className="label">{t("theirOrbs")}</div>
+      <div className="label">{t("theirTrees")}</div>
       <div className="ideas">
-        {student.orbs.map((o) => {
+        {student.hobbies.map((o) => {
           const isShared = shared.indexOf(o) !== -1;
           const name = o[lang === "en" ? 0 : 1];
           return (
@@ -52,7 +52,7 @@ export default function StudentSheet({ student }) {
               {!haveHobby(interests, o) && (
                 <button
                   className="idea-add"
-                  onClick={() => openSheet("orb", { preset: { name: o[0], nameZh: o[1], color: PALETTE[ideaColor(o[0])] } })}
+                  onClick={() => openSheet("tree", { preset: { name: o[0], nameZh: o[1], color: PALETTE[ideaColor(o[0])] } })}
                 >
                   {t("startThis")}
                 </button>

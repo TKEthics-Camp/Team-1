@@ -24,7 +24,7 @@ export function catLabel(c, lang) {
   return (CATS[c] || ["", ""])[lang === "en" ? 0 : 1];
 }
 
-// Does the user already have an orb for this hobby (by EN or ZH name)?
+// Does the user already have an tree for this hobby (by EN or ZH name)?
 export function haveName(interests, name) {
   const low = String(name).toLowerCase();
   return interests.some((it) => it.name.toLowerCase() === low || (it.nameZh && it.nameZh === name));
@@ -70,7 +70,7 @@ export function recommendations(interests, nameOf, lang) {
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score);
 
-  // name up to two of the orbs that actually drove these picks
+  // name up to two of the trees that actually drove these picks
   const recognized = interests.filter((it) => ideaCat(it.name));
   const reason = recognized.slice(0, 2).map(nameOf).join(lang === "en" ? " & " : "、");
 

@@ -2,6 +2,8 @@ import Dexie from "dexie";
 
 // Same DB name, store names, and keyPaths as the original hand-rolled
 // IndexedDB schema, so any data from the prior prototype still opens here.
+// "orbs" is the app's old name. Don't rename it: a new name opens an empty
+// database and every device loses whatever hasn't synced yet.
 export const db = new Dexie("orbs");
 db.version(1).stores({
   meta: "key",

@@ -102,7 +102,7 @@ export function globalStreakDetail(entries, photos) {
   return streakDetail(dates);
 }
 
-// Hours are the headline number on every orb, summed from what each entry logged.
+// Hours are the headline number on every tree, summed from what each entry logged.
 export function minutesOf(entries, id) {
   return entriesOf(entries, id).reduce((n, e) => n + (e.minutes || 0), 0);
 }

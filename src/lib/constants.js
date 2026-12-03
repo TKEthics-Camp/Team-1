@@ -5,13 +5,25 @@ export const PALETTE = [
 
 // Each theme is a data-theme value + a 3-stop swatch for the picker preview.
 // "system" isn't a fixed data-theme value — see lib/useResolvedTheme, which
-// resolves it to White or Black to match the OS, live.
+// resolves it to Light or Dark to match the OS, live.
 export const THEMES = [
-  { id: "white",  name: ["White", "白色"],   sw: ["#FFFFFF", "#F2F2F7", "#E5E5EA"] },
-  { id: "black",  name: ["Black", "黑色"],   sw: ["#000000", "#1C1C1E", "#3A3A3C"] },
+  { id: "light",  name: ["Light", "浅色"],   sw: ["#FFFFFF", "#F2F2F7", "#E5E5EA"] },
+  { id: "dark",   name: ["Dark", "深色"],    sw: ["#000000", "#1C1C1E", "#3A3A3C"] },
   { id: "system", name: ["System", "跟随系统"], sw: ["#FFFFFF", "#8E8E93", "#000000"] },
 ];
 export const DEFAULT_THEME = "system";
+
+// Light and Dark were called White and Black until 2026-11, and that is how
+// they were saved — on devices and in users.theme. Every theme read goes
+// through this, so an old saved value (or an older copy of the app still
+// writing one) keeps working. Migration 20261121000000 renames the ones on
+// the server.
+const OLD_THEME_NAMES = { white: "light", black: "dark" };
+/** @param {string | null | undefined} theme */
+export function normalizeTheme(theme) {
+  if (!theme) return theme;
+  return OLD_THEME_NAMES[theme] || theme;
+}
 
 // Coins: earned by logging real activity, spent on purely cosmetic avatar gear.
 export const COINS_PER_LOG = 5;
@@ -202,12 +214,12 @@ export const CATS = {
 
 // Fake classmates. Hobby names reuse IDEAS so "shared with you" resolves.
 export const STUDENTS = [
-  { name: ["Lin", "小林"], color: 4, orbs: [["Basketball", "篮球", "sport", 760], ["Running", "跑步", "sport", 300]] },
-  { name: ["Mei", "小梅"], color: 6, orbs: [["Drawing", "画画", "art", 540], ["Watercolor", "水彩", "art", 210]] },
-  { name: ["Hao", "小豪"], color: 1, orbs: [["Swimming", "游泳", "sport", 430], ["Basketball", "篮球", "sport", 250]] },
-  { name: ["Yun", "小云"], color: 2, orbs: [["Piano", "钢琴", "music", 910], ["Singing", "唱歌", "music", 260]] },
-  { name: ["Jia", "佳佳"], color: 3, orbs: [["Cooking", "做饭", "food", 480], ["Drawing", "画画", "art", 150]] },
-  { name: ["Bo", "小博"], color: 7, orbs: [["Guitar", "吉他", "music", 600], ["Reading", "读书", "mind", 320]] },
+  { name: ["Lin", "小林"], color: 4, hobbies: [["Basketball", "篮球", "sport", 760], ["Running", "跑步", "sport", 300]] },
+  { name: ["Mei", "小梅"], color: 6, hobbies: [["Drawing", "画画", "art", 540], ["Watercolor", "水彩", "art", 210]] },
+  { name: ["Hao", "小豪"], color: 1, hobbies: [["Swimming", "游泳", "sport", 430], ["Basketball", "篮球", "sport", 250]] },
+  { name: ["Yun", "小云"], color: 2, hobbies: [["Piano", "钢琴", "music", 910], ["Singing", "唱歌", "music", 260]] },
+  { name: ["Jia", "佳佳"], color: 3, hobbies: [["Cooking", "做饭", "food", 480], ["Drawing", "画画", "art", 150]] },
+  { name: ["Bo", "小博"], color: 7, hobbies: [["Guitar", "吉他", "music", 600], ["Reading", "读书", "mind", 320]] },
 ];
 
 export const CAPTIONS = {

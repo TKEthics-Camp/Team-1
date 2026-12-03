@@ -49,24 +49,24 @@ export function scene(cat, seed, name) {
     '</svg>';
 }
 
-// Build a finite, stable feed: each student's most-active orb becomes one post.
+// Build a finite, stable feed: each student's most-active tree becomes one post.
 export function communityPosts() {
   const out = [];
   STUDENTS.forEach((st, si) => {
-    const orb = st.orbs[0];
-    const caps = CAPTIONS[orb[2]] || CAPTIONS.mind;
+    const top = st.hobbies[0];
+    const caps = CAPTIONS[top[2]] || CAPTIONS.mind;
     const cap = caps[si % caps.length];
     out.push({
-      student: st, cat: orb[2], hobby: [orb[0], orb[1]],
+      student: st, cat: top[2], hobby: [top[0], top[1]],
       caption: cap, minutes: 30 + (si % 4) * 15, daysAgo: si % 5, seed: si,
     });
   });
   return out;
 }
 
-// Which of a student's orbs the user also has (by EN or ZH name).
+// Which of a student's trees the user also has (by EN or ZH name).
 export function studentShared(st, interests) {
-  return st.orbs.filter((o) =>
+  return st.hobbies.filter((o) =>
     interests.some((it) => it.name.toLowerCase() === o[0].toLowerCase() || (it.nameZh && it.nameZh === o[1]))
   );
 }

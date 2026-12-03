@@ -2,7 +2,7 @@
 // can be tested on its own. Nothing here touches Dexie, Supabase or React:
 // every function takes what was read and returns what should change, and
 // StoreContext's reconcile effect does the writing.
-import { PALETTE, DEFAULT_THEME } from "./constants";
+import { PALETTE, DEFAULT_THEME, normalizeTheme } from "./constants";
 import { earnedIds } from "./badges";
 import { parseAvatar } from "./parseAvatar";
 
@@ -39,7 +39,7 @@ export function rebuildProfile(userRow, remote, userId) {
     name: userRow.display_name,
     lang: userRow.lang || "en",
     color: PALETTE[0],
-    theme: userRow.theme || DEFAULT_THEME,
+    theme: normalizeTheme(userRow.theme) || DEFAULT_THEME,
     accountType: userRow.account_type || "individual",
     discoverable: !!userRow.discovery_enabled,
     classCode: userRow.class_code || null,
@@ -88,7 +88,8 @@ export function profileFromServer(local, userRow, userId, isPending = (_field) =
     patch.soundOn = remoteSoundOn;
   }
   if (!isPending("lang") && userRow.lang && local.lang !== userRow.lang) patch.lang = userRow.lang;
-  if (!isPending("theme") && userRow.theme && local.theme !== userRow.theme) patch.theme = userRow.theme;
+  const remoteTheme = normalizeTheme(userRow.theme);
+  if (!isPending("theme") && remoteTheme && local.theme !== remoteTheme) patch.theme = remoteTheme;
   if (!isPending("equippedDecoration") && (local.equippedDecoration || null) !== (userRow.equipped_decoration || null)) {
     patch.equippedDecoration = userRow.equipped_decoration || null;
   }

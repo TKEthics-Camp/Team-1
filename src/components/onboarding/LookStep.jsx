@@ -3,12 +3,12 @@ import { useI18n } from "../../i18n/I18nContext";
 import SfHead from "./SfHead";
 import LookIcon from "./LookIcon";
 
-// Last stop before the garden. Stores the choice as-is — "white", "black",
+// Last stop before the garden. Stores the choice as-is — "light", "dark",
 // or literally "system" — rather than resolving System once here, so it
 // keeps following the OS after onboarding via lib/useResolvedTheme.
 const LOOKS = [
-  ["white", "sfLookLight"],
-  ["black", "sfLookDark"],
+  ["light", "sfLookLight"],
+  ["dark", "sfLookDark"],
   ["system", "sfLookSystem"],
 ];
 
@@ -17,7 +17,7 @@ function resolveForPreview(id) {
   const dark = typeof window !== "undefined"
     && window.matchMedia
     && window.matchMedia("(prefers-color-scheme: dark)").matches;
-  return dark ? "black" : "white";
+  return dark ? "dark" : "light";
 }
 
 export default function LookStep({ value, setTheme, onEnter }) {

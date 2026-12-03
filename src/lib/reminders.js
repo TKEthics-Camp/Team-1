@@ -8,7 +8,7 @@ export function isScheduledToday(it) {
 }
 
 // A nudge is due for the rest of the day if today is one of the chosen
-// days, nothing was logged for that orb today, and the user hasn't waved it
+// days, nothing was logged for that tree today, and the user hasn't waved it
 // off (either for the whole day, or snoozed until some later timestamp —
 // see UIContext's snoozeNudge).
 export function dueNudges(interests, entries, dismissed) {

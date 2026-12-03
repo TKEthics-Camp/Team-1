@@ -35,7 +35,7 @@ describe("rebuildProfile", () => {
       avatar: '{"hair":"bob"}', class_code: "K1", created_at: "2026-01-01T00:00:00Z",
     }, none, "u1");
     expect(p).toMatchObject({
-      key: "profile", name: "Mei", lang: "zh", theme: "black", coins: 12, soundOn: false,
+      key: "profile", name: "Mei", lang: "zh", theme: "dark", coins: 12, soundOn: false,
       avatar: { hair: "bob" }, classCode: "K1", userId: "u1", accountType: "individual",
       ownedDecorations: [], equippedDecoration: null,
     });
@@ -71,14 +71,20 @@ describe("profileFromServer", () => {
       equipped_decoration: "lantern", avatar: '{"hair":"bun"}',
     }, "u1");
     expect(patch).toEqual({
-      discoverable: true, soundOn: false, lang: "zh", theme: "black",
+      discoverable: true, soundOn: false, lang: "zh", theme: "dark",
       equippedDecoration: "lantern", avatar: { hair: "bun" },
     });
   });
 
+  it("reads a theme saved under its old name as the new one, and doesn't count it as a change", () => {
+    const { patch } = profileFromServer({ ...base, theme: "dark" }, { ...row, theme: "black" }, "u1");
+    expect(patch.theme).toBeUndefined();
+    expect(profileFromServer({ ...base, theme: "system" }, { ...row, theme: "white" }, "u1").patch.theme).toBe("light");
+  });
+
   it("never pulls over a setting still waiting to be pushed", () => {
     const { patch } = profileFromServer(base, { ...row, lang: "zh", theme: "black" }, "u1", (f) => f === "lang");
-    expect(patch).toEqual({ theme: "black" });
+    expect(patch).toEqual({ theme: "dark" });
   });
 
   it("unions purchases and pushes back what the server lacks", () => {

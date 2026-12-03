@@ -12,8 +12,8 @@ import { useId } from "react";
 // becomes. Only the screen's frame follows the text colour.
 export default function LookIcon({ kind }) {
   const uid = useId().replace(/:/g, "");
-  if (kind === "white") return <Sun uid={uid} />;
-  if (kind === "black") return <Moon uid={uid} />;
+  if (kind === "light") return <Sun uid={uid} />;
+  if (kind === "dark") return <Moon uid={uid} />;
   return <System uid={uid} />;
 }
 

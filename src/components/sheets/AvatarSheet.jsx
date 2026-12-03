@@ -40,7 +40,7 @@ export default function AvatarSheet() {
 
   return (
     <Sheet onClose={closeSheet}>
-      <div className="orb-sheet-preview">
+      <div className="sheet-preview">
         <PersonAvatar avatar={avatar} size={92} />
       </div>
       <h2>{t("customizeTitle")}</h2>

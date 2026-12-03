@@ -11,6 +11,7 @@ import RecoverFlow from "./RecoverFlow";
 import BirthdateFields, { joinBirthdate } from "./BirthdateFields";
 import AccountTypeStep from "../onboarding/AccountTypeStep";
 import Mascot from "../shared/Mascot";
+import PolicyScreen from "../policy/PolicyScreen";
 
 // Account type has to be picked before credentials, not after (unlike the
 // old email-first flow), because it decides the one real difference: an
@@ -59,9 +60,18 @@ export default function AuthFlow() {
   const isOrg = accountType === "org";
   const base = import.meta.env.BASE_URL || "/";
   // Required before the account can be created — see the checkbox in the
-  // credentials step. The policy links open in a new tab rather than
-  // navigating away, or everything typed on this screen would be lost.
+  // credentials step.
   const [agreedToPolicies, setAgreedToPolicies] = useState(!!back);
+  // The policy those links open, shown in place of the form. Not a new tab:
+  // in the iPhone app a new window is handed to iOS, which can't open the
+  // app's own addresses, so the tap did nothing. Not a page change either,
+  // which would lose everything typed on this screen.
+  const [policyOpen, setPolicyOpen] = useState(/** @type {"terms" | "privacy" | null} */ (null));
+  /** @param {"terms" | "privacy"} which */
+  const openPolicy = (which) => (/** @type {import("react").MouseEvent} */ e) => {
+    e.preventDefault();
+    setPolicyOpen(which);
+  };
 
   function goWelcome() {
     clearAuthError();
@@ -175,6 +185,10 @@ export default function AuthFlow() {
     if (loginId.includes("@")) await signIn(loginId.trim(), loginPassword);
     else await signIn(usernameToEmail(loginId), loginPassword, legacyUsernameToEmail(loginId));
     setBusy(false);
+  }
+
+  if (policyOpen) {
+    return <PolicyScreen which={policyOpen} onBack={() => setPolicyOpen(null)} />;
   }
 
   if (screen === "welcome") {
@@ -350,9 +364,9 @@ export default function AuthFlow() {
             />
             <span>
               {t("authAgreeLead")}{" "}
-              <a href={base + "terms"} target="_blank" rel="noopener noreferrer">{t("termsTitle")}</a>
+              <a href={base + "terms"} onClick={openPolicy("terms")}>{t("termsTitle")}</a>
               {" "}{t("authAgreeAnd")}{" "}
-              <a href={base + "privacy"} target="_blank" rel="noopener noreferrer">{t("privacyTitle")}</a>
+              <a href={base + "privacy"} onClick={openPolicy("privacy")}>{t("privacyTitle")}</a>
             </span>
           </label>
 

@@ -23,7 +23,7 @@ export default function PostCard({ post, onHide, onBlocked }) {
   function act() {
     const mine = interests.find((it) => it.name.toLowerCase() === post.hobby.toLowerCase());
     if (mine) openSheet("entry", mine.id);
-    else openSheet("orb", { preset: { name: post.hobby, nameZh: post.hobby, color: PALETTE[ideaColor(post.hobby)] } });
+    else openSheet("tree", { preset: { name: post.hobby, nameZh: post.hobby, color: PALETTE[ideaColor(post.hobby)] } });
   }
 
   return (

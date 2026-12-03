@@ -1,0 +1,59 @@
+/* ==========================================================================
+   Motion. The difference between an app that works and one that feels good
+   in the hand is mostly here: things answer the finger, arrive rather than
+   appear, and move on the curve iOS moves on. All of it is switched off by
+   the reduced-motion rule in index.css.
+   ========================================================================== */
+
+/* Everything pressable gives a little under the finger. */
+.btn, .btn2, .chip, .lang, .dur, .tree-card-log, .session-stop, .idea-add, .plant-btn, .log-link,
+.nav button, .list-row, .week, .memory, .nudge-chip, .tree-card, .tree-cell {
+  transition: transform .13s ease, background-color .16s ease, color .16s ease, opacity .16s ease, box-shadow .16s ease;
+}
+.btn:active, .btn2:active, .chip:active, .lang:active, .dur:active, .tree-card-log:active,
+.session-stop:active, .idea-add:active, .plant-btn:active, .log-link:active { transform: scale(.955); }
+.nav button:active { transform: scale(.93); }
+.week:active, .memory:active, .nudge-chip:active, .tree-cell:active,
+.tree-card:has(.tree-card-name:active) { transform: scale(.985); }
+.list-row:active { background: var(--card-2); }
+
+/* Sheets come up on a spring, the page dims behind them, and the strip at
+   the top can be pulled to send one back down (see Sheet.jsx). */
+.sheet { animation: sheetUp .4s cubic-bezier(.32, .72, 0, 1); will-change: transform; }
+.sheet-bg { animation: celIn .24s ease both; }
+@keyframes sheetUp { from { transform: translateY(72px); opacity: 0; } }
+.sheet-grab {
+  position: absolute; top: 0; left: 0; right: 0; height: 30px; z-index: 2;
+  touch-action: none; cursor: grab;
+}
+.sheet-grab:active { cursor: grabbing; }
+
+/* Progress fills in rather than being there, and moves when it changes. */
+.bar > span { display: block; 
+  transform-origin: left center;
+  animation: barIn .75s cubic-bezier(.32, .72, 0, 1) both;
+  transition: width .6s cubic-bezier(.32, .72, 0, 1);
+}
+@keyframes barIn { from { transform: scaleX(0); } }
+
+/* Home and the Journal arrive a section at a time, top first. */
+.home-view > *, .journal-view > * { animation: celRise .5s cubic-bezier(.32, .72, 0, 1) both; }
+.home-view > *:nth-child(2), .journal-view > *:nth-child(2) { animation-delay: .04s; }
+.home-view > *:nth-child(3), .journal-view > *:nth-child(3) { animation-delay: .08s; }
+.home-view > *:nth-child(4), .journal-view > *:nth-child(4) { animation-delay: .12s; }
+.home-view > *:nth-child(5), .journal-view > *:nth-child(5) { animation-delay: .16s; }
+.home-view > *:nth-child(n + 6), .journal-view > *:nth-child(n + 6) { animation-delay: .2s; }
+
+/* Your own journal rows open on a tap. The words are the button and its hit
+   area covers the row; the voice player sits above it as its own control. */
+.journal-row { position: relative; transition: background-color .16s ease; }
+.journal-open {
+  display: block; width: 100%; padding: 0; text-align: left; cursor: pointer;
+  background: none; border: none; font-family: var(--body);
+}
+.journal-open::after { content: ""; position: absolute; inset: 0; }
+.journal-open:focus-visible { outline: none; }
+.journal-row:has(.journal-open:focus-visible) { outline: 2px solid var(--ico-blue); outline-offset: -2px; }
+.journal-row.can-open:has(.journal-open:active) { background: var(--card-2); }
+.journal-row .voice-note, .journal-row .entry-actions { position: relative; z-index: 1; }
+

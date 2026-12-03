@@ -33,7 +33,7 @@ A few decisions this app is built around, on purpose:
 
 ## Feature tour
 
-- **The grove** — every hobby is a full-screen tree; swipe sideways to walk between them (`src/components/home/OrbWall.jsx`).
+- **The grove** — every hobby is a full-screen tree; swipe sideways to walk between them (`src/components/home/TreeCards.jsx`).
 - **Guided tour** — Sprig, the mascot, walks a first-time visitor across Home, Explore, and Me on first login, or on demand from Me → "Show me around again" (`src/components/shared/MascotTour.jsx`).
 - **Year in Review** — a full-screen, story-paced recap (tap to advance) of hours logged, longest streak, top hobby, and grove size. Has a one-tap demo mode with realistic sample data, so it's never empty on a fresh account (`src/components/sheets/YearReviewSheet.jsx`).
 - **Level-up moments** — logging the entry that pushes a tree into its next growth stage gets a small leaf-burst celebration instead of just a number changing (`src/components/shared/LevelUpBurst.jsx`).

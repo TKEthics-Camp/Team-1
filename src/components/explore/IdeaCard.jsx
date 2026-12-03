@@ -5,7 +5,7 @@ import { catLabel } from "../../lib/explore";
 import Icon, { Tag, hobbyLook } from "../shared/Icon";
 
 // One hobby idea: its icon, its name + category, and a button that opens
-// the new-orb sheet prefilled from it — the offline call to action.
+// the new-tree sheet prefilled from it — the offline call to action.
 export default function IdeaCard({ idea }) {
   const { t, lang } = useI18n();
   const { openSheet } = useUI();
@@ -35,7 +35,7 @@ export default function IdeaCard({ idea }) {
         className="idea-add"
         onClick={(e) => {
           e.stopPropagation();
-          openSheet("orb", { preset: { name: idea[0], nameZh: idea[1], color } });
+          openSheet("tree", { preset: { name: idea[0], nameZh: idea[1], color } });
         }}
       >
         {t("tryThis")}

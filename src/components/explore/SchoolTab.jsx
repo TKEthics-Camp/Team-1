@@ -11,7 +11,7 @@ import Icon from "../shared/Icon";
 // joined with the same class code) orbiting. Tapping a node opens their
 // public profile — the same sheet Explore's user search opens, since a
 // classmate is just another real account. No "shared hobby" highlighting
-// yet (the old fixture drew a line to anyone with an overlapping orb) —
+// yet (the old fixture drew a line to anyone with an overlapping tree) —
 // that needs a second query per classmate for their public interests, left
 // for a follow-up rather than N+1 queries here.
 export default function SchoolTab() {

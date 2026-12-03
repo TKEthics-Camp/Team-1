@@ -10,7 +10,7 @@
 
 /* The start flow paints its own flat surface over the themed stage. This
    was a hardcoded #fff, which meant signup and login stayed white however
-   the app was themed — the one part of the product that ignored the Black
+   the app was themed — the one part of the product that ignored the Dark
    skin outright. Now it takes the same ground as everything else, which it
    has to: --sf-ink is the shared --ink token now, and white ink on a
    hardcoded white panel would be invisible rather than merely inconsistent. */
@@ -23,9 +23,9 @@
 .sf {
   /* Aliases, not a palette. These were five hardcoded literals with no
      dark-mode override at all, which meant --sf-ink (#1c1c1e) landed on
-     --app-bg (#1C1C1E) under the Black skin: the entire signup and login
+     --app-bg (#1C1C1E) under the Dark skin: the entire signup and login
      flow was near-black text on an identical ground. A student who chose
-     Black and signed out could not read the screen that lets them back in.
+     Dark and signed out could not read the screen that lets them back in.
      Pointing at the shared tokens fixes that and keeps it fixed. */
   --sf-blue: var(--accent);
   --sf-ink: var(--ink);

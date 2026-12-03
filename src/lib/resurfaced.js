@@ -1,7 +1,7 @@
 import { dateKey, keyDays, today } from "./dates";
 import { entriesOf } from "./derived";
 
-// Picks the one memory the home screen resurfaces: a quiet orb's best moment
+// Picks the one memory the home screen resurfaces: a quiet tree's best moment
 // if one has gone untouched for 4+ days, otherwise a pinned/recent photo or
 // journal entry (day-rotated so it doesn't repeat within the same day).
 export function getResurfacedMemory(interests, photos, entries) {

@@ -13,7 +13,7 @@ export function UIProvider({ children }) {
 }
 
 function useUIValue() {
-  const [sheet, setSheet] = useState(/** @type {Record<string, any> & { type: string } | null} */ (null)); // { type: "entry"|"photo"|"orb"|"student", id?, preset?, student? }
+  const [sheet, setSheet] = useState(/** @type {Record<string, any> & { type: string } | null} */ (null)); // { type: "entry"|"photo"|"tree"|"student", id?, preset?, student? }
   const [viewer, setViewer] = useState(/** @type {string | null} */ (null)); // photo id
   const [dismissed, setDismissed] = useState(/** @type {Record<string, string | number>} */ ({})); // interestId -> dateKey
   // A pending "undo" toast: { message, timerId, restore, commit }. Only one

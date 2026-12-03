@@ -54,7 +54,7 @@ function app(path = "/") {
     </I18nProvider>,
   );
 }
-const profile = { key: "profile", name: "Mei", coins: 10, lang: "en", theme: "white", accountType: "individual" };
+const profile = { key: "profile", name: "Mei", coins: 10, lang: "en", theme: "light", accountType: "individual" };
 const piano = { id: "piano", name: "Piano", color: "#5AA8F2", days: [], createdAt: Date.now() - 86400000, updatedAt: 1 };
 
 beforeAll(stubBrowser);

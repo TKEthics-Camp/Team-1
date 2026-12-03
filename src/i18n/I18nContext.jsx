@@ -4,7 +4,7 @@ import { STR } from "./strings";
 const I18nCtx = createContext(/** @type {ReturnType<typeof useI18nValue> | null} */ (null));
 
 // "1 entry", not "1 entries". Chinese measure words don't inflect.
-const SINGULARS = { entries: "entry1", photos: "photo1", orbsCount: "orb1", publicCount: "publicCount1", classmates: "classmate1" };
+const SINGULARS = { entries: "entry1", photos: "photo1", treesCount: "tree1", publicCount: "publicCount1", classmates: "classmate1" };
 
 export function I18nProvider({ children }) {
   return <I18nCtx.Provider value={useI18nValue()}>{children}</I18nCtx.Provider>;

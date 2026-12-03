@@ -1,7 +1,7 @@
 import { useUI } from "../../ui/UIContext";
 import EntrySheet from "./EntrySheet";
 import PhotoSheet from "./PhotoSheet";
-import OrbSheet from "./OrbSheet";
+import TreeSheet from "./TreeSheet";
 import StudentSheet from "./StudentSheet";
 import UserProfileSheet from "./UserProfileSheet";
 import IdeaSheet from "./IdeaSheet";
@@ -21,7 +21,7 @@ export default function SheetHost() {
   if (!sheet) return null;
   if (sheet.type === "entry") return <EntrySheet interestId={sheet.id} entryId={sheet.entryId} minutes={sheet.minutes} />;
   if (sheet.type === "photo") return <PhotoSheet interestId={sheet.id} />;
-  if (sheet.type === "orb") return <OrbSheet key={sheet.id || "new"} interestId={sheet.id} preset={sheet.preset} />;
+  if (sheet.type === "tree") return <TreeSheet key={sheet.id || "new"} interestId={sheet.id} preset={sheet.preset} />;
   if (sheet.type === "student") return <StudentSheet student={sheet.student} />;
   if (sheet.type === "userProfile") {
     return <UserProfileSheet userId={sheet.userId} displayName={sheet.displayName} accountType={sheet.accountType} avatar={sheet.avatar} />;

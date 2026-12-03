@@ -1,6 +1,6 @@
 @import "./tokens.css";
 @import "./layout.css";
-@import "./orb.css";
+@import "./garden.css";
 @import "./controls.css";
 @import "./explore.css";
 @import "./market.css";
@@ -9,6 +9,10 @@
 @import "./apple.css";
 /* the current visual direction — see the file for why it is separate */
 @import "./workspace.css";
+/* the same look, continued: these three split out of workspace.css and keep its order */
+@import "./loop.css";
+@import "./motion.css";
+@import "./tree-page.css";
 /* last of all, and only inside the iPhone app — see the file */
 @import "./native.css";
 

@@ -9,7 +9,7 @@ import Icon, { hobbyLook } from "../shared/Icon";
 // The home grove: one card per hobby, the tree drawn on a quiet grey panel
 // above what it needs to keep growing. Each still grows with use and wilts
 // when ignored — only the streak in the header is shared across all of them.
-export default function OrbWall({ interests, photos, entries }) {
+export default function TreeCards({ interests, photos, entries }) {
   const { t } = useI18n();
   const { openSheet } = useUI();
 
@@ -17,7 +17,7 @@ export default function OrbWall({ interests, photos, entries }) {
   // empty grove is itself the way to plant the first tree.
   if (!interests.length) {
     return (
-      <button className="tree-card tree-card-add" onClick={() => openSheet("orb")}>
+      <button className="tree-card tree-card-add" onClick={() => openSheet("tree")}>
         <span className="plus" aria-hidden="true"><Icon name="plus" size={26} /></span>
         <span className="tree-card-add-label">{t("newInterest")}</span>
       </button>

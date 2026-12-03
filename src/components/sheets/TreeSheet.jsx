@@ -22,7 +22,7 @@ const SPECIES_ICON = {
  * @param {string} [props.interestId]
  * @param {{ name: string, nameZh?: string, color?: string } | null} [props.preset]
  */
-export default function OrbSheet({ interestId, preset = null }) {
+export default function TreeSheet({ interestId, preset = null }) {
   const { t, lang } = useI18n();
   const { interests, addInterest, updateInterest, deleteInterest } = useStore();
   const { closeSheet, offerUndo } = useUI();
@@ -71,10 +71,10 @@ export default function OrbSheet({ interestId, preset = null }) {
 
   return (
     <Sheet onClose={closeSheet} className="tree-sheet">
-      <div className="orb-sheet-preview">
+      <div className="sheet-preview">
         <Tree interest={{ id: previewId, color }} size={92} stage={2} health="healthy" species={species} leafColor={leafColor} className="alive" />
       </div>
-      <h2>{editing ? t("editOrb") : t("newInterest")}</h2>
+      <h2>{editing ? t("editTree") : t("newInterest")}</h2>
       <Field label={t("name")}>
         <input
           ref={nameRef}
@@ -125,7 +125,7 @@ export default function OrbSheet({ interestId, preset = null }) {
         <span className="hint">{t("daysNote")}</span>
       </Field>
       <button className="btn" onClick={save}>{t("save")}</button>
-      {editing && <button className="btn2 btn-danger" onClick={remove}>{t("deleteOrb")}</button>}
+      {editing && <button className="btn2 btn-danger" onClick={remove}>{t("deleteTree")}</button>}
       <button className="btn2" onClick={closeSheet}>{t("cancel")}</button>
     </Sheet>
   );

@@ -41,7 +41,7 @@ export default function ForestGrid({ interests, photos, entries }) {
           </button>
         );
       })}
-      <button className="tree-cell tree-add" aria-label={t("newInterest")} onClick={() => openSheet("orb")}>
+      <button className="tree-cell tree-add" aria-label={t("newInterest")} onClick={() => openSheet("tree")}>
         <div className="plus" aria-hidden="true">+</div>
         <div className="tree-name">{t("newInterest")}</div>
       </button>

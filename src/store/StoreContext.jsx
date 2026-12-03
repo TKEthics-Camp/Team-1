@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { getAll, put, del, clearAll as dbClearAll } from "../db/db";
-import { TRASH_DAYS } from "../lib/constants";
+import { TRASH_DAYS, normalizeTheme } from "../lib/constants";
 import { useAuth } from "./AuthContext";
 import {
   deleteRemoteInterest, deleteRemoteEntry, deleteRemotePhoto,
@@ -142,11 +142,17 @@ function useStoreValue() {
         ph = sweep(ph, "photos", (r) => deleteRemotePhoto(r.id, r.storagePath));
         en = sweep(en, "entries", (r) => deleteRemoteEntry(r.id, r.audioPath));
 
-        setProfileState(meta.find((m) => m.key === "profile") || null);
+        const saved = meta.find((m) => m.key === "profile") || null;
+        // A profile saved before the themes were renamed (see normalizeTheme).
+        if (saved && saved.theme && normalizeTheme(saved.theme) !== saved.theme) {
+          saved.theme = normalizeTheme(saved.theme);
+          put("meta", saved);
+        }
+        setProfileState(saved);
         setInterests(ints.sort(byCreated));
         setPhotos(ph);
         // Entries written before durations existed get a nominal half hour,
-        // once, so old logs still contribute to the hours shown on an orb.
+        // once, so old logs still contribute to the hours shown on an tree.
         en.forEach((e) => {
           if (typeof e.minutes !== "number") { e.minutes = 30; put("entries", e); }
         });

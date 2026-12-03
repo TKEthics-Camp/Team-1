@@ -42,7 +42,7 @@ for (let d = 0; d < 21; d++) {
 }
 
 const profile = {
-  name: "Lin", avatar: null, theme: "white", lang: "en", coins: 85,
+  name: "Lin", avatar: null, theme: "light", lang: "en", coins: 85,
   accountType: "individual", equippedDecoration: null, soundOn: true,
   discoverable: false, classCode: null, onboardingCompleted: true,
 };

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { normalizeTheme } from "./constants";
 
 function prefersDark() {
   return typeof window !== "undefined"
@@ -6,11 +7,12 @@ function prefersDark() {
     && window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
-// "system" isn't a real data-theme value — it means "whichever of White or
-// Black matches the OS right now," and stays live if the OS preference
-// changes while the app is open. Anything else (white, black) passes
-// through unchanged.
-export function useResolvedTheme(themeId) {
+// "system" isn't a real data-theme value — it means "whichever of Light or
+// Dark matches the OS right now," and stays live if the OS preference
+// changes while the app is open. Anything else (light, dark) passes
+// through, under its current name.
+export function useResolvedTheme(savedTheme) {
+  const themeId = normalizeTheme(savedTheme);
   const [dark, setDark] = useState(prefersDark);
 
   useEffect(() => {
@@ -22,5 +24,5 @@ export function useResolvedTheme(themeId) {
   }, [themeId]);
 
   if (themeId !== "system") return themeId;
-  return dark ? "black" : "white";
+  return dark ? "dark" : "light";
 }

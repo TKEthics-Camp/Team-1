@@ -124,7 +124,7 @@ export function treeHealth(interest, entries, photos) {
 }
 
 // Every hobby has a species and a leaf colour — chosen when the tree is
-// planted (see OrbSheet), or picked deterministically from its id for older
+// planted (see TreeSheet), or picked deterministically from its id for older
 // trees that predate the picker, so nothing ever looks unset.
 export const SPECIES = ["oak", "willow", "pine", "birch", "maple", "cherry", "cypress", "palm", "bamboo"];
 

@@ -27,7 +27,7 @@ export default function IdeaSheet({ idea }) {
       {desc && <p className="idea-desc">{desc}</p>}
       <button
         className="btn"
-        onClick={() => openSheet("orb", { preset: { name: idea[0], nameZh: idea[1], color } })}
+        onClick={() => openSheet("tree", { preset: { name: idea[0], nameZh: idea[1], color } })}
       >
         {t("tryThis")}
       </button>

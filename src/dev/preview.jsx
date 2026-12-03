@@ -59,7 +59,7 @@ function Shell() {
   );
 }
 
-const theme = new URLSearchParams(location.search).get("theme") || "white";
+const theme = new URLSearchParams(location.search).get("theme") || "light";
 
 createRoot(/** @type {HTMLElement} */ (document.getElementById("root"))).render(
   <StrictMode>

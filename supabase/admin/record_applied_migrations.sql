@@ -64,7 +64,8 @@ insert into supabase_migrations.schema_migrations (version, name) values
   ('20261114000000', 'crash_reports'),
   ('20261114010000', 'fix_content_filter_fields'),
   ('20261114020000', 'blocks_hide_both_ways'),
-  ('20261119000000', 'crash_digest')
+  ('20261119000000', 'crash_digest'),
+  ('20261121000000', 'theme_light_dark')
 on conflict (version) do nothing;
 
 select count(*) as recorded from supabase_migrations.schema_migrations;

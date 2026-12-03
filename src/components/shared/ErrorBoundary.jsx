@@ -39,7 +39,7 @@ export default class ErrorBoundary extends Component {
       );
     }
     return (
-      <div className="stage" data-theme="white">
+      <div className="stage" data-theme="light">
         <div className="app">
           <div className="view" style={{ alignItems: "center", justifyContent: "center", textAlign: "center", gap: 12 }}>
             <div style={{ color: "var(--muted)" }} aria-hidden="true"><Icon name="cloudRain" size={36} /></div>

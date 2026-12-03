@@ -109,6 +109,22 @@ describe("signing up as a student", () => {
     expect(screen.getByRole("button", { name: en("sfContinue") }).hasAttribute("disabled")).toBe(true);
   });
 
+  // A new tab does nothing in the iPhone app, and a page change would lose
+  // the form, so the policies open in place and Back returns to the form.
+  it("opens the terms and privacy policy in place, keeping what was typed", async () => {
+    show();
+    await toCredentials();
+    type(en("sfUsername"), "mei");
+    for (const key of ["termsTitle", "privacyTitle"]) {
+      const link = screen.getByRole("link", { name: en(key) });
+      expect(link.getAttribute("target")).toBeNull();
+      fireEvent.click(link);
+      expect(screen.getByRole("heading", { level: 1, name: en(key) })).toBeTruthy();
+      click("Back");
+      expect(/** @type {HTMLInputElement} */ (screen.getByLabelText(en("sfUsername"))).value).toBe("mei");
+    }
+  });
+
   it("says so when the passwords don't match, and sends nothing", async () => {
     show();
     await toCredentials();

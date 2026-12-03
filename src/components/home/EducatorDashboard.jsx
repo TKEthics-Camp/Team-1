@@ -10,7 +10,7 @@ import PersonAvatar from "../shared/PersonAvatar";
 
 // What an org account lands on instead of the personal tree garden: their
 // class code to hand out, and a roster of the real students who've joined
-// with it. Educators don't log hobbies themselves, so there's no OrbWall
+// with it. Educators don't log hobbies themselves, so there's no TreeCards
 // here — this *is* their Home.
 export default function EducatorDashboard() {
   const { t } = useI18n();

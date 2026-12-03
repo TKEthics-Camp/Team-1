@@ -252,7 +252,7 @@
    A glass pane here is always the same four layers: a
    translucent fill, a saturating blur behind it, a hairline
    stroke, and a light catch along its top edge. The .lg-* tokens
-   in tokens.css carry them, and the Black skin inverts the
+   in tokens.css carry them, and the Dark skin inverts the
    highlight rather than washing the pane out.
    ============================================================ */
 

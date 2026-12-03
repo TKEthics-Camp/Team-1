@@ -47,7 +47,7 @@ function PublicPhotoViewer({ photo, authorId, onClose }) {
   );
 }
 
-// Someone else's orb, opened from a search result (see UserProfileSheet).
+// Someone else's tree, opened from a search result (see UserProfileSheet).
 // Look-only as far as *their* tree goes — but you can start the same hobby
 // yourself, keep an eye on theirs, and report any of it.
 export default function PublicInterestScreen() {
@@ -121,7 +121,7 @@ export default function PublicInterestScreen() {
   // this screen was the only place showing a real hobby that never got it.
   function startThis() {
     if (mine) openSheet("entry", mine.id);
-    else openSheet("orb", { preset: { name: it.name, nameZh: it.name, color: it.color } });
+    else openSheet("tree", { preset: { name: it.name, nameZh: it.name, color: it.color } });
   }
 
   async function toggleWatch() {

@@ -229,7 +229,7 @@ export default function ProfileScreen() {
           <div className="me-stats">
             {[
               [globalStreak(entries, photos), t("totalStreak")],
-              [interests.length, nOf(interests.length, "orbsCount")],
+              [interests.length, nOf(interests.length, "treesCount")],
               [photos.length, nOf(photos.length, "photos")],
               [entries.length, nOf(entries.length, "entries")],
             ].map(([n, k]) => (

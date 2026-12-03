@@ -12,7 +12,7 @@ import StreakFlame from "../shared/StreakFlame";
 import NudgeBanner from "./NudgeBanner";
 import MemoryBanner from "./MemoryBanner";
 import DyingBanner from "./DyingBanner";
-import OrbWall from "./OrbWall";
+import TreeCards from "./TreeCards";
 import ForestGrid from "./ForestGrid";
 import WeekStrip from "./WeekStrip";
 import Icon from "../shared/Icon";
@@ -118,14 +118,14 @@ export default function HomeScreen() {
         {interests.length > 0 && (
           <div className="trees-head">
             <h2>{t("treesHeading")}</h2>
-            <button type="button" className="plant-btn" onClick={() => openSheet("orb")}>
+            <button type="button" className="plant-btn" onClick={() => openSheet("tree")}>
               <Icon name="plus" size={16} />{t("plantShort")}
             </button>
           </div>
         )}
         {zoomedOut
           ? <ForestGrid interests={interests} photos={photos} entries={entries} />
-          : <OrbWall interests={interests} photos={photos} entries={entries} />}
+          : <TreeCards interests={interests} photos={photos} entries={entries} />}
       </div>
     </>
   );

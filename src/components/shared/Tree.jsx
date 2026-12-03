@@ -368,7 +368,7 @@ export default function Tree({ interest, size, stage = 4, health = "healthy", sp
                   fruitSpots(4, g.r * 0.86).map(([dx, dy], i) => (
                     <circle key={"bl" + i} cx={50 + dx} cy={canopyY + dy} r={g.r * 0.07} fill="#FFD3E4" opacity=".85" />
                   ))}
-                {/* a soft gloss, the same touch the orbs get, so the canopy reads as more than a flat blob */}
+                {/* a soft gloss so the canopy reads as more than a flat blob */}
                 <ellipse cx={50 - g.r * 0.28} cy={canopyY - g.r * 0.34} rx={g.r * 0.3} ry={g.r * 0.2} fill="rgba(255,255,255,.25)" />
                 {fruitSpots(fruitN, g.r).map(([dx, dy], i) => (
                   <circle key={i} cx={50 + dx} cy={canopyY + dy} r={g.r * 0.11} fill={color} stroke="rgba(255,255,255,.5)" strokeWidth="0.6" />

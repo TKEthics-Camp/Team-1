@@ -1,8 +1,8 @@
 /* A skin is just a set of tokens on .stage[data-theme]. Everything else draws
    from these, so a new theme is a colour recipe, not new markup.
-   Only three themes: White, Black, and System (which resolves to White or
-   Black live, based on the OS — see lib/useResolvedTheme). The .stage bare
-   selector below (White's rule) is a CSS fallback for an unset data-theme
+   Only three themes: Light, Dark, and System (which resolves to Light or
+   Dark live, based on the OS — see lib/useResolvedTheme). The .stage bare
+   selector below (Light's rule) is a CSS fallback for an unset data-theme
    attribute; App.jsx always sets one explicitly in practice.
 
    ------------------------------------------------------------------------
@@ -48,8 +48,8 @@
   --tracking:   -.022em;
 }
 
-/* ---- White (default): warm paper, near-black ink, one green accent ---- */
-.stage, .stage[data-theme="white"] {
+/* ---- Light (default): warm paper, near-black ink, one green accent ---- */
+.stage, .stage[data-theme="light"] {
   --cast: rgba(42,36,28,.13);
   --gold:  #C8811B;
   /* ---- surfaces ----
@@ -62,4 +62,4 @@
      blurry shadow reads as a sticker floating above the page. */
 }
 
-/* ---- Black: warm near-black, not the blue-black of system dark ---- */
+/* ---- Dark: warm near-black, not the blue-black of system dark ---- */
