@@ -29,6 +29,26 @@ function useUIValue() {
   // next. ProfileScreen commits it first (flushUndo); this is for any other
   // way out.
   useEffect(() => () => { if (undoRef.current) clearTimeout(undoRef.current.timerId); }, []);
+  // Leaving the app inside the undo window is the end of it. A phone stops
+  // timers in the background and may close the app outright, so waiting for
+  // the timer brought a deleted tree, entry or photo back on the next open.
+  useEffect(() => {
+    const commitNow = () => {
+      const u = undoRef.current;
+      if (!u) return;
+      clearTimeout(u.timerId);
+      undoRef.current = null;
+      u.commit();
+      setUndo(null);
+    };
+    const onHide = () => { if (document.visibilityState === "hidden") commitNow(); };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", commitNow);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", commitNow);
+    };
+  }, []);
   // A plain "here's what just happened" note — no action attached, unlike
   // `undo` above. Separate state so a coin toast and a pending delete can
   // never evict one another; they stack rather than compete.
@@ -101,8 +121,11 @@ function useUIValue() {
     // Undo in that window calls `restore` instead and cancels the commit.
     offerUndo: (message, restore, commit, ms = 6000) => {
       if (undoRef.current) { clearTimeout(undoRef.current.timerId); undoRef.current.commit(); }
-      const timerId = setTimeout(() => { commit(); setUndo(null); }, ms);
-      setUndo({ message, timerId, restore, commit });
+      const timerId = setTimeout(() => { undoRef.current = null; commit(); setUndo(null); }, ms);
+      // Straight away, not after the next render, so leaving the app the
+      // moment after deleting still commits it.
+      undoRef.current = { message, timerId, restore, commit };
+      setUndo(undoRef.current);
     },
     // Fire-and-forget confirmation. The id changes on every call so the
     // component can re-key and replay its entrance even when the same

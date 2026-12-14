@@ -141,6 +141,38 @@ describe("blocking (20261114020000)", () => {
   });
 });
 
+describe("coin events (20261211000000)", () => {
+  const send = async (who, id, delta, kind = null, item = null) =>
+    (await as(who, "select public.apply_coin_event($1, $2, $3, $4) as r", [id, delta, kind, item])).rows[0].r;
+
+  it("adds each event once, however many times it's sent", async () => {
+    expect((await send(A, "ev1", 5)).coins).toBe(5);
+    expect((await send(A, "ev1", 5)).coins).toBe(5);
+    expect((await send(A, "ev2", 5)).coins).toBe(10);
+    // The same id from someone else is a different event.
+    expect((await send(B, "ev1", 5)).coins).toBe(5);
+  });
+
+  it("hands over an item with its charge, and never charges twice for one", async () => {
+    expect(await send(A, "buy1", -8, "hair", "bun")).toMatchObject({ coins: 2, owned_hair: ["bun"] });
+    expect(await send(A, "buy2", -8, "hair", "bun")).toMatchObject({ coins: 2, owned_hair: ["bun"] });
+    expect(await send(A, "buy3", -1, "decoration", "ball")).toMatchObject({ coins: 1, owned_decorations: ["ball"] });
+    expect(await send(A, "buy4", -4, "outfit", "coat")).toMatchObject({ coins: -3, owned_outfits: ["coat"] });
+  });
+
+  it("can't be used signed out, read or written directly, and goes with the account", async () => {
+    await expect(as(null, "select public.apply_coin_event('x', 5)")).rejects.toThrow(/permission denied/);
+    await expect(as(A, "select * from public.coin_events")).rejects.toThrow(/permission denied/);
+    await expect(as(A, "insert into public.coin_events (user_id, id, delta) values ($1, 'x', 99)", [A])).rejects.toThrow(/permission denied/);
+    const D = "44444444-4444-4444-8444-444444444444";
+    await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${D}', 'd@users.forestapp.invalid', '{"username":"dee"}')`);
+    await send(D, "ev1", 5);
+    await db.exec(`delete from auth.users where id = '${D}'`);
+    const { rows } = await db.query(`select 1 from public.coin_events where user_id = '${D}'`);
+    expect(rows).toEqual([]);
+  });
+});
+
 describe("crash reports (20261114000000)", () => {
   it("can be sent while signed in, and read by no one through the API", async () => {
     const { rows } = await as(A, "select public.report_crash('TypeError: x is null', 'at Home', '/interest/:id', '1.0.0', 'web') as ok");

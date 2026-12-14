@@ -5,6 +5,7 @@
 import { PALETTE, DEFAULT_THEME, normalizeTheme } from "./constants";
 import { earnedIds } from "./badges";
 import { parseAvatar } from "./parseAvatar";
+import { coinsWithWaiting } from "./coins";
 
 const live = (rows) => rows.filter((r) => !r.deletedAt);
 
@@ -106,22 +107,30 @@ export function profileFromServer(local, userRow, userId, isPending = (_field) =
     ownedHair: union(local.ownedHair, userRow.owned_hair),
     ownedOutfits: union(local.ownedOutfits, userRow.owned_outfits),
   };
+  // Except one whose coin event is still waiting: that brings the item and
+  // the charge together, and sending the item ahead would make it free.
+  const waiting = local.coinEvents || [];
+  const paidFor = (kind, list) => (list || []).filter((id) => !waiting.some((ev) => ev.kind === kind && ev.item === id));
+  const send = {
+    ownedDecorations: union(paidFor("decoration", local.ownedDecorations), userRow.owned_decorations),
+    ownedHair: union(paidFor("hair", local.ownedHair), userRow.owned_hair),
+    ownedOutfits: union(paidFor("outfit", local.ownedOutfits), userRow.owned_outfits),
+  };
   const remoteOwned = {
     ownedDecorations: userRow.owned_decorations,
     ownedHair: userRow.owned_hair,
     ownedOutfits: userRow.owned_outfits,
   };
   if (Object.keys(owned).some((k) => longerThan(owned[k], local[k]))) Object.assign(patch, owned);
-  for (const k of Object.keys(owned)) {
-    if (longerThan(owned[k], remoteOwned[k])) push[k] = owned[k];
+  for (const k of Object.keys(send)) {
+    if (longerThan(send[k], remoteOwned[k])) push[k] = send[k];
   }
 
-  // Coins sync as a plain total, so two devices could overwrite each other.
-  // Taking the higher one at least keeps offline earning from being erased.
-  const localCoins = local.coins || 0;
-  const remoteCoins = userRow.coins || 0;
-  if (remoteCoins > localCoins) patch.coins = remoteCoins;
-  else if (localCoins > remoteCoins) push.coins = localCoins;
+  // The server's total, plus whatever was earned or spent here that it
+  // hasn't heard yet. Never the higher of the two: that gave back coins
+  // already spent on another device.
+  const coins = coinsWithWaiting(userRow.coins, waiting);
+  if (!isPending("coins") && coins !== (local.coins || 0)) patch.coins = coins;
 
   // Class membership is written to the server first, so the server's copy
   // is right — except an educator's own code, which older versions only

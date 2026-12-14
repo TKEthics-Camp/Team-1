@@ -18,6 +18,7 @@ import Tree from "../shared/Tree";
 import ReportMenu from "../shared/ReportMenu";
 import AlbumTab from "./AlbumTab";
 import JournalTab from "./JournalTab";
+import LoadFailed from "../shared/LoadFailed";
 
 // A read-only stand-in for the full PhotoViewer (which edits/deletes your
 // *own* photos) — someone else's photo has neither of those, just an image,
@@ -59,7 +60,8 @@ export default function PublicInterestScreen() {
   const { interests: myInterests, profile } = useStore();
   const { user } = useAuth();
   const { openSheet, showToast } = useUI();
-  const [state, setState] = useState(/** @type {{ loading: boolean, interests: any[], entries: any[], photos: any[] }} */ ({ loading: true, interests: [], entries: [], photos: [] }));
+  const [state, setState] = useState(/** @type {{ loading: boolean, interests: any[], entries: any[], photos: any[], failed?: boolean }} */ ({ loading: true, interests: [], entries: [], photos: [] }));
+  const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState("album");
   const [openPhotoId, setOpenPhotoId] = useState(/** @type {string | null} */ (null));
   const [watched, setWatched] = useState(false);
@@ -68,11 +70,12 @@ export default function PublicInterestScreen() {
   useEffect(() => {
     let cancelled = false;
     setState({ loading: true, interests: [], entries: [], photos: [] });
-    pullPublicProfile(userId).then(({ interests, entries, photos }) => {
-      if (!cancelled) setState({ loading: false, interests, entries, photos });
+    pullPublicProfile(userId).then((garden) => {
+      if (cancelled) return;
+      setState(garden ? { loading: false, ...garden } : { loading: false, interests: [], entries: [], photos: [], failed: true });
     });
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [userId, attempt]);
 
   useEffect(() => {
     if (!user) return;
@@ -83,13 +86,23 @@ export default function PublicInterestScreen() {
     return () => { cancelled = true; };
   }, [user, interestId]);
 
-  const { loading, interests, entries, photos } = state;
+  const { loading, interests, entries, photos, failed } = state;
   const it = interests.find((x) => x.id === interestId);
 
+  // Gone (made private, blocked, deleted) leaves; a failed load stays and
+  // says so, rather than throwing the student back to Explore.
   useEffect(() => {
-    if (!loading && !it) navigate("/explore", { replace: true });
-  }, [loading, it, navigate]);
+    if (!loading && !failed && !it) navigate("/explore", { replace: true });
+  }, [loading, failed, it, navigate]);
 
+  if (failed) {
+    return (
+      <div className="view">
+        <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />
+        <button type="button" className="btn2" onClick={historyBack}>{t("back")}</button>
+      </div>
+    );
+  }
   if (loading || !it) return null;
 
   const en = entriesOf(entries, it.id).filter((e) => hiddenEntries.indexOf(e.id) === -1);

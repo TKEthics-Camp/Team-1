@@ -4,6 +4,7 @@ import { useProfile } from "../../store/StoreContext";
 import { useUI } from "../../ui/UIContext";
 import { DECORATIONS } from "../../lib/constants";
 import { fetchClassmates } from "../../lib/remote";
+import LoadFailed from "../shared/LoadFailed";
 import PersonAvatar from "../shared/PersonAvatar";
 import Icon from "../shared/Icon";
 
@@ -18,19 +19,20 @@ export default function SchoolTab() {
   const { t, nOf } = useI18n();
   const profile = useProfile();
   const { openSheet } = useUI();
-  const [state, setState] = useState(/** @type {{ loading: boolean, classmates: any[] }} */ ({ loading: true, classmates: [] }));
+  const [state, setState] = useState(/** @type {{ loading: boolean, classmates: any[], failed?: boolean }} */ ({ loading: true, classmates: [] }));
+  const [attempt, setAttempt] = useState(0);
   const equippedDecoration = DECORATIONS.find((d) => d.id === (profile && profile.equippedDecoration)) || null;
 
   useEffect(() => {
     let cancelled = false;
     setState({ loading: true, classmates: [] });
     fetchClassmates(profile.userId, profile.classCode).then((classmates) => {
-      if (!cancelled) setState({ loading: false, classmates });
+      if (!cancelled) setState({ loading: false, classmates: classmates || [], failed: classmates === null });
     });
     return () => { cancelled = true; };
-  }, [profile.userId, profile.classCode]);
+  }, [profile.userId, profile.classCode, attempt]);
 
-  const { loading, classmates } = state;
+  const { loading, classmates, failed } = state;
   const cx = 50, cy = 50, R = 37;
   const placed = classmates.map((u, i) => {
     const ang = (i / classmates.length) * Math.PI * 2 - Math.PI / 2;
@@ -51,6 +53,8 @@ export default function SchoolTab() {
 
       {loading ? (
         <div className="sub">{t("profileLoading")}</div>
+      ) : failed ? (
+        <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />
       ) : (
         <div className="web">
           {classmates.length === 0 && <div className="sub">{t("schoolEmpty")}</div>}

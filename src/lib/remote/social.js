@@ -3,7 +3,12 @@
 import { supabase } from "../supabase";
 import { parseAvatar } from "../parseAvatar";
 import { toMs, rowToInterest, rowToEntry, rowToPhoto } from "./rows";
+import { selectAllUnder } from "./garden";
 import { DEBUG_MOCK, DEBUG_FRIEND_ID, DEBUG_FRIEND, DEBUG_INTEREST_ROW, DEBUG_ENTRY_ROWS } from "./debugFixture";
+
+// Each of these answers null when the server couldn't be asked, so a screen
+// can say so and offer to try again. An empty list means there really is
+// nothing: no matches, nobody in the class, nothing shared yet.
 
 // RLS (users_select) already restricts what comes back to: this user's own
 // row, plus rows with discovery_enabled = true where neither side has
@@ -26,7 +31,7 @@ export async function searchUsers(query, excludeUserId) {
     .limit(20);
   if (error) {
     console.error("Sync (search users) failed:", error);
-    return [];
+    return null;
   }
   return (data || []).map((u) => ({ ...u, avatar: parseAvatar(u.avatar) }));
 }
@@ -53,20 +58,24 @@ export async function pullPublicProfile(userId) {
     .from("interests").select("*").eq("user_id", userId);
   if (intErr) {
     console.error("Sync (pull public profile) failed:", intErr);
-    return { interests: [], entries: [], photos: [] };
+    return null;
   }
   const ids = (interestRows || []).map((r) => r.id);
   let entryRows = [];
   let photoRows = [];
+  // In pages, like your own garden: one request stops at 1,000 rows
+  // without saying so, and a long-time student's tree lost the rest.
   if (ids.length) {
     const [entriesRes, photosRes] = await Promise.all([
-      supabase.from("entries").select("*").in("interest_id", ids),
-      supabase.from("photos").select("*").in("interest_id", ids),
+      selectAllUnder("entries", ids),
+      selectAllUnder("photos", ids),
     ]);
-    if (entriesRes.error) console.error("Sync (pull public entries) failed:", entriesRes.error);
-    else entryRows = entriesRes.data || [];
-    if (photosRes.error) console.error("Sync (pull public photos) failed:", photosRes.error);
-    else photoRows = photosRes.data || [];
+    if (entriesRes.error || photosRes.error) {
+      console.error("Sync (pull public profile) failed:", entriesRes.error || photosRes.error);
+      return null;
+    }
+    entryRows = entriesRes.data;
+    photoRows = photosRes.data;
   }
   return {
     interests: (interestRows || []).map(rowToInterest),
@@ -102,8 +111,9 @@ export async function pullFeed(userId, limit = 40) {
   if (error) {
     // 42703 = column doesn't exist: the feed migration hasn't been applied.
     // An empty feed is the honest answer, not a crash.
-    if (error.code !== "42703") console.error("Sync (feed) failed:", error);
-    return [];
+    if (error.code === "42703") return [];
+    console.error("Sync (feed) failed:", error);
+    return null;
   }
   /** @type {any[]} — a many-to-one embed arrives as one object, not the array supabase-js infers */
   const rows = data || [];
@@ -187,7 +197,7 @@ export async function pullWatchedInterests(userId) {
   ]);
   if (error) {
     console.error("Sync (watched hobbies) failed:", error);
-    return [];
+    return null;
   }
   const ids = (rows || []).map((w) => w.interest_id);
   if (!ids.length) return [];
@@ -198,7 +208,7 @@ export async function pullWatchedInterests(userId) {
     .in("id", ids);
   if (interestsError) {
     console.error("Sync (watched hobbies) failed:", interestsError);
-    return [];
+    return null;
   }
   // `in` returns rows in whatever order it likes, so the newest-first
   // ordering from the watches query above has to be reapplied here — it is

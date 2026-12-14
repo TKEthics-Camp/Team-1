@@ -379,6 +379,9 @@ export const STR = {
   syncPendingLabel: ["Some changes haven't saved yet", "有些更改还没保存"],
   syncPendingMsg:   ["Some changes haven't saved to the cloud yet. We'll keep trying.", "有些更改还没保存到云端。我们会继续尝试。"],
   syncRetry:        ["Retry now", "立即重试"],
+  loadFailed:       ["Couldn't load this. Check your connection.", "加载失败，请检查网络。"],
+  tryAgain:         ["Try again", "重试"],
+  storageFailed:    ["Couldn't save on this device. It may be out of space. Free some up, or stay online so your changes reach your account.", "无法保存到这台设备，可能是空间不足。请清理一些空间，或保持联网，让改动保存到你的账户。"],
   profileLoadFailed: ["Couldn't load your account. Check your connection and try again.", "无法加载你的账户。请检查网络后重试。"],
   // sheets
   date:         ["Date", "日期"],

@@ -97,9 +97,22 @@ describe("profileFromServer", () => {
     expect(push.ownedHair).toBeUndefined();
   });
 
-  it("keeps the higher coin total, whichever side has it", () => {
+  it("takes the server's coin total, even when it's lower", () => {
     expect(profileFromServer({ ...base, coins: 5 }, { ...row, coins: 9 }, "u1")).toEqual({ patch: { coins: 9 }, push: {} });
-    expect(profileFromServer({ ...base, coins: 9 }, { ...row, coins: 5 }, "u1")).toEqual({ patch: {}, push: { coins: 9 } });
+    expect(profileFromServer({ ...base, coins: 9 }, { ...row, coins: 5 }, "u1")).toEqual({ patch: { coins: 5 }, push: {} });
+  });
+
+  it("adds coins the server hasn't heard about to its total", () => {
+    const local = { ...base, coins: 15, coinEvents: [{ id: "x", delta: 5, kind: null, item: null }] };
+    expect(profileFromServer(local, { ...row, coins: 2 }, "u1").patch.coins).toBe(7);
+    expect(profileFromServer(local, { ...row, coins: 2 }, "u1", (f) => f === "coins").patch.coins).toBeUndefined();
+  });
+
+  it("doesn't send a purchase ahead of the coins that pay for it", () => {
+    const local = { ...base, coins: 0, ownedHair: ["bun"], coinEvents: [{ id: "x", delta: -10, kind: "hair", item: "bun" }] };
+    expect(profileFromServer(local, row, "u1")).toEqual({ patch: {}, push: {} });
+    // Already there (only the answer was lost): nothing is taken away either.
+    expect(profileFromServer(local, { ...row, owned_hair: ["bun"] }, "u1").push).toEqual({});
   });
 
   it("takes the server's class code, except an educator's own", () => {

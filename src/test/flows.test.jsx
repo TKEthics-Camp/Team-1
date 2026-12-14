@@ -151,6 +151,44 @@ describe("deleting a tree", () => {
     });
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
+
+  // A phone stops timers in the background and may close the app, so the
+  // timer alone used to bring the tree back on the next open.
+  it("is deleted for good when the app is left inside the undo window", async () => {
+    await deletePiano();
+    await screen.findByRole("button", { name: "Undo" });
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    try {
+      act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    } finally {
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    }
+    await waitFor(async () => expect((await getAll("interests"))[0].deletedAt).toBeGreaterThan(0));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+});
+
+describe("an account under a no-sharing guardian consent", () => {
+  it("isn't offered Public, which the server would refuse", async () => {
+    h.auth.user = { id: "u1" };
+    server.userRow = { display_name: "Mei", onboarding_completed: true, created_at: "2026-01-01T00:00:00Z", coins: 10 };
+    await put("meta", { ...profile, userId: "u1" });
+    await put("interests", piano);
+    const open = async (consent) => {
+      server.consent = consent;
+      const view = app("/interest/piano");
+      fireEvent.click((await screen.findAllByRole("button", { name: /log/i }))[0]);
+      fireEvent.click(await screen.findByRole("button", { name: /more/i }));
+      await screen.findByLabelText(/date/i);
+      await new Promise((r) => setTimeout(r, 20));
+      const offered = !!screen.queryByRole("button", { name: "Public" });
+      view.unmount();
+      return offered;
+    };
+    expect(await open({ state: "not_required", disclosure_locked: false })).toBe(true);
+    (await import("../lib/useConsentStatus")).forgetConsentStatus();
+    expect(await open({ state: "active", disclosure_locked: true })).toBe(false);
+  });
 });
 
 describe("onboarding", () => {

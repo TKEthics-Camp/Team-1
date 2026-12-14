@@ -3,6 +3,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { useStore, useProfile } from "../../store/StoreContext";
 import { useUI } from "../../ui/UIContext";
 import { fetchClassmates, mintOrFetchClassCode } from "../../lib/remote";
+import LoadFailed from "../shared/LoadFailed";
 import TopBar from "../shared/TopBar";
 import LangToggle from "../shared/LangToggle";
 import Stats from "../shared/Stats";
@@ -18,7 +19,8 @@ export default function EducatorDashboard() {
   const profile = useProfile();
   const { openSheet } = useUI();
   const [copied, setCopied] = useState(false);
-  const [state, setState] = useState(/** @type {{ loading: boolean, students: any[] }} */ ({ loading: true, students: [] }));
+  const [state, setState] = useState(/** @type {{ loading: boolean, students: any[], failed?: boolean }} */ ({ loading: true, students: [] }));
+  const [attempt, setAttempt] = useState(0);
 
   // Self-heal for an account whose class code never landed — the mint
   // attempt at the end of onboarding is fire-and-forget, so a network
@@ -36,12 +38,12 @@ export default function EducatorDashboard() {
     let cancelled = false;
     setState({ loading: true, students: [] });
     fetchClassmates(profile.userId, profile.classCode).then((students) => {
-      if (!cancelled) setState({ loading: false, students });
+      if (!cancelled) setState({ loading: false, students: students || [], failed: students === null });
     });
     return () => { cancelled = true; };
-  }, [profile.userId, profile.classCode]);
+  }, [profile.userId, profile.classCode, attempt]);
 
-  const { loading, students } = state;
+  const { loading, students, failed } = state;
 
   // Only says "Copied" when something was: before the code has been minted
   // there's nothing to copy, and the button waits for it.
@@ -72,7 +74,11 @@ export default function EducatorDashboard() {
         <Stats items={[{ n: students.length, k: t("studentsCount"), icon: "users", tone: "blue" }]} />
 
         <div className="label">{t("yourStudents")}</div>
-        <div className="sub">{loading ? t("profileLoading") : students.length === 0 ? t("dashboardRosterEmpty") : t("dashboardRosterNote")}</div>
+        {failed ? (
+          <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />
+        ) : (
+          <div className="sub">{loading ? t("profileLoading") : students.length === 0 ? t("dashboardRosterEmpty") : t("dashboardRosterNote")}</div>
+        )}
         <div className="ideas">
           {students.map((u) => (
             <button

@@ -49,7 +49,7 @@ export function useReminderTimers(interests, entries, photos, lang, nameOf, t) {
     const day = today();
 
     // 1) hobbies due today and not yet logged → one grouped notification/day
-    const due = dueNudges(interests, entries, {});
+    const due = dueNudges(interests, entries, photos, {});
     if (due.length) {
       once(`due:${day}`, () => notify(t("appName"), nudgeText(due, nameOf, t)));
     }

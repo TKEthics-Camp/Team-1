@@ -4,22 +4,19 @@
 // caller can offer Undo (see UIContext's offerUndo).
 import { put } from "../db/db";
 import { COINS_PER_LOG, REVIVE_COST } from "../lib/constants";
-import { updateCoins, removeVoiceNoteFile } from "../lib/remote";
+import { removeVoiceNoteFile } from "../lib/remote";
+import { coinEvent, withCoinEvent } from "../lib/coins";
 import { touched } from "../lib/newestEdit";
 import { byCreated } from "../lib/reconcile";
 
 /** @param {import("./storeContextTypes").StoreCtx} ctx */
 export function createGardenActions(ctx) {
-  const { setProfileState, setInterests, setPhotos, setEntries, profileRef, userRef, sync } = ctx;
+  const { setInterests, setPhotos, setEntries, profileRef, userRef, sync, changeProfile } = ctx;
 
   function bumpCoins(delta) {
-    setProfileState((p) => {
-      if (!p) return p;
-      const next = { ...p, coins: (p.coins || 0) + delta };
-      put("meta", next);
-      if (userRef.current) updateCoins(userRef.current.id, next.coins);
-      return next;
-    });
+    const ev = coinEvent(delta);
+    changeProfile((p) => withCoinEvent(p, ev));
+    sync.pushCoins();
   }
 
   return {
@@ -37,7 +34,7 @@ export function createGardenActions(ctx) {
     // Bring a dead tree back for REVIVE_COST coins. Returns false (and changes
     // nothing) if the user can't afford it. revivedAt resets the decay clock.
     // revivedAt syncs with the tree (revived_at), and coins sync too (see
-    // updateCoins).
+    // lib/coins).
     reviveInterest(id) {
       const p = profileRef.current;
       if (!p || (p.coins || 0) < REVIVE_COST) return false;
@@ -48,10 +45,7 @@ export function createGardenActions(ctx) {
         if (userRef.current) sync.pushInterest(next, userRef.current.id);
         return next;
       }));
-      const np = { ...p, coins: (p.coins || 0) - REVIVE_COST };
-      setProfileState(np);
-      put("meta", np);
-      if (userRef.current) updateCoins(userRef.current.id, np.coins);
+      bumpCoins(-REVIVE_COST);
       return true;
     },
     // Removes the tree from view immediately, but doesn't actually delete

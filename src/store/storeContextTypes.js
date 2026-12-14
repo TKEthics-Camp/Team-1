@@ -9,6 +9,7 @@
  * @property {(fn: any) => void} setProfileCheckTick
  * @property {{ current: any }} profileRef
  * @property {{ current: any }} userRef
+ * @property {(fn: (profile: any) => any) => void} changeProfile
  * @property {ReturnType<typeof import("./syncEngine").createSyncEngine>} sync
  */
 export {};

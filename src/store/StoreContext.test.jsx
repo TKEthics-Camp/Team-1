@@ -15,6 +15,7 @@ vi.mock("../lib/remote", async () => (await import("../test/fakeServer")).remote
 
 const { StoreProvider, useStore } = await import("./StoreContext");
 const { clearAll, getAll, put } = await import("../db/db");
+const { DECORATIONS } = await import("../lib/constants");
 h.server = (await import("../test/fakeServer")).server;
 
 function mount() {
@@ -141,5 +142,109 @@ describe("store, signing in", () => {
     act(() => result.current.retrySync());
     await waitFor(() => expect(result.current.pendingSyncCount).toBe(0));
     expect(h.server.rows.interests.map((i) => i.id)).toEqual(["piano"]);
+  });
+});
+
+describe("coins", () => {
+  const { id: hat, price } = DECORATIONS[0];
+  const START = price + 10;
+  const log = (id) => ({ id, interestId: "piano", date: "2026-11-14", minutes: 15 });
+  const account = () => ({
+    display_name: "Mei", onboarding_completed: true, created_at: "2026-01-01T00:00:00Z",
+    coins: START, owned_decorations: [], owned_hair: [], owned_outfits: [], lang: "en", theme: "light",
+  });
+  const cached = (extra = {}) => put("meta", { key: "profile", name: "Mei", userId: "u1", coins: START, accountType: "individual", ...extra });
+  async function signIn() {
+    h.auth.user = { id: "u1" };
+    const { result, unmount } = mount();
+    await waitFor(() => expect(result.current.profileCheck).toBe("done"));
+    return { result, unmount };
+  }
+  beforeEach(() => { h.server.userRow = account(); });
+
+  it("a device that hasn't heard about a purchase doesn't refund it", async () => {
+    await cached(); // still thinks it has the lot
+    h.server.userRow.coins = 10;
+    h.server.userRow.owned_decorations = [hat];
+    const { result } = await signIn();
+    expect(result.current.profile.coins).toBe(10);
+    expect(result.current.profile.ownedDecorations).toEqual([hat]);
+    expect(h.server.userRow.coins).toBe(10);
+  });
+
+  it("adds up what two devices earned instead of keeping one of them", async () => {
+    await cached();
+    const { result } = await signIn();
+    h.server.userRow.coins += 5; // logged on the other device meanwhile
+    act(() => result.current.addEntry(log("e1")));
+    await waitFor(() => expect(result.current.profile.coinEvents).toEqual([]));
+    expect(h.server.userRow.coins).toBe(START + 10);
+    expect(result.current.profile.coins).toBe(START + 10);
+  });
+
+  it("counts two logs in the same moment, and stops a double tap buying twice", async () => {
+    await cached();
+    const { result } = await signIn();
+    act(() => {
+      result.current.addEntry(log("e1"));
+      result.current.addEntry(log("e2"));
+      expect(result.current.buyDecoration(hat)).toBe(true);
+      expect(result.current.buyDecoration(hat)).toBe(false);
+    });
+    await waitFor(() => expect(result.current.profile.coinEvents).toEqual([]));
+    expect(h.server.userRow).toMatchObject({ coins: START + 10 - price, owned_decorations: [hat] });
+    expect(result.current.profile.coins).toBe(START + 10 - price);
+  });
+
+  it("counts an offline purchase as unsaved, and sends it once back online", async () => {
+    await cached();
+    const { result } = await signIn();
+    h.server.fail = true;
+    act(() => { result.current.buyDecoration(hat); });
+    await waitFor(() => expect(result.current.pendingSyncCount).toBe(1)); // what logging out warns about
+    expect(h.server.userRow.coins).toBe(START);
+
+    h.server.fail = false;
+    act(() => result.current.retrySync());
+    await waitFor(() => expect(result.current.pendingSyncCount).toBe(0));
+    expect(h.server.userRow).toMatchObject({ coins: 10, owned_decorations: [hat] });
+    expect(result.current.profile.coins).toBe(10);
+  });
+
+  it("survives closing the app before it could be sent", async () => {
+    await cached();
+    const first = await signIn();
+    h.server.fail = true;
+    act(() => { first.result.current.buyDecoration(hat); });
+    await waitFor(async () => expect((await getAll("meta"))[0].coinEvents).toHaveLength(1));
+    first.unmount();
+
+    h.server.fail = false;
+    const again = await signIn();
+    await waitFor(() => expect(h.server.userRow).toMatchObject({ coins: 10, owned_decorations: [hat] }));
+    await waitFor(() => expect(again.result.current.profile.coins).toBe(10));
+  });
+
+  it("charges once when the server's answer is lost", async () => {
+    await cached();
+    const { result } = await signIn();
+    h.server.loseAnswers = true;
+    act(() => { result.current.buyDecoration(hat); });
+    await waitFor(() => expect(h.server.userRow.coins).toBe(10));
+    await waitFor(() => expect(result.current.pendingSyncCount).toBe(1));
+    h.server.loseAnswers = false;
+    act(() => result.current.retrySync());
+    await waitFor(() => expect(result.current.pendingSyncCount).toBe(0));
+    expect(h.server.userRow).toMatchObject({ coins: 10, owned_decorations: [hat] });
+    expect(result.current.profile.coins).toBe(10);
+  });
+
+  it("still saves on a database that doesn't have coin events yet", async () => {
+    await cached();
+    h.server.oldDatabase = true;
+    const { result } = await signIn();
+    act(() => { result.current.buyDecoration(hat); });
+    await waitFor(() => expect(result.current.profile.coinEvents).toEqual([]));
+    expect(h.server.userRow).toMatchObject({ coins: 10, owned_decorations: [hat] });
   });
 });

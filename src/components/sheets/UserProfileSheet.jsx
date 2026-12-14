@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nContext";
 import { useUI } from "../../ui/UIContext";
 import { pullPublicProfile } from "../../lib/remote";
+import LoadFailed from "../shared/LoadFailed";
 import { minutesOf, fmtHours } from "../../lib/derived";
 import { treeStage } from "../../lib/tree";
 import Sheet from "../shared/Sheet";
@@ -19,7 +20,8 @@ export default function UserProfileSheet({ userId, displayName, accountType, ava
   const { closeSheet } = useUI();
   const navigate = useNavigate();
   const location = useLocation();
-  const [state, setState] = useState(/** @type {{ loading: boolean, interests: any[], entries: any[], photos: any[] }} */ ({ loading: true, interests: [], entries: [], photos: [] }));
+  const [state, setState] = useState(/** @type {{ loading: boolean, interests: any[], entries: any[], photos: any[], failed?: boolean }} */ ({ loading: true, interests: [], entries: [], photos: [] }));
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // An org account never has hobbies of its own — skip the fetch and the
@@ -27,13 +29,14 @@ export default function UserProfileSheet({ userId, displayName, accountType, ava
     if (accountType === "org") { setState({ loading: false, interests: [], entries: [], photos: [] }); return; }
     let cancelled = false;
     setState({ loading: true, interests: [], entries: [], photos: [] });
-    pullPublicProfile(userId).then(({ interests, entries, photos }) => {
-      if (!cancelled) setState({ loading: false, interests, entries, photos });
+    pullPublicProfile(userId).then((garden) => {
+      if (cancelled) return;
+      setState(garden ? { loading: false, ...garden } : { loading: false, interests: [], entries: [], photos: [], failed: true });
     });
     return () => { cancelled = true; };
-  }, [userId, accountType]);
+  }, [userId, accountType, attempt]);
 
-  const { loading, interests, entries, photos } = state;
+  const { loading, interests, entries, photos, failed } = state;
 
   // Carries what's needed to reopen this exact sheet if the user backs out
   // of the hobby they're about to open — see PublicInterestScreen's back
@@ -70,7 +73,9 @@ export default function UserProfileSheet({ userId, displayName, accountType, ava
 
       {loading ? (
         <div className="sub">{t("profileLoading")}</div>
-      ) : accountType === "org" ? null : interests.length === 0 ? (
+      ) : accountType === "org" ? null : failed ? (
+        <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />
+      ) : interests.length === 0 ? (
         <div className="sub">{t("profileNoPublicTrees")}</div>
       ) : (
         <div className="ideas">

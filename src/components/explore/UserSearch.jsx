@@ -4,6 +4,7 @@ import { useAuth } from "../../store/AuthContext";
 import { useUI } from "../../ui/UIContext";
 import { searchUsers } from "../../lib/remote";
 import PersonAvatar from "../shared/PersonAvatar";
+import LoadFailed from "../shared/LoadFailed";
 
 // A minimal name search over other discoverable accounts (users with
 // discovery_enabled = true — see the Me screen toggle and the users_select
@@ -15,18 +16,23 @@ export default function UserSearch() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState(/** @type {any[]} */ ([]));
   const [searched, setSearched] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2) { setResults([]); setSearched(false); return; }
+    if (q.length < 2) { setResults([]); setSearched(false); setFailed(false); return; }
     let cancelled = false;
     const timer = setTimeout(() => {
       searchUsers(q, user.id).then((rows) => {
-        if (!cancelled) { setResults(rows); setSearched(true); }
+        if (cancelled) return;
+        setFailed(rows === null);
+        setResults(rows || []);
+        setSearched(rows !== null);
       });
     }, 300);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [query, user.id]);
+  }, [query, user.id, attempt]);
 
   return (
     <div className="user-search">
@@ -64,6 +70,7 @@ export default function UserSearch() {
         </div>
       )}
 
+      {failed && <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />}
       {searched && results.length === 0 && (
         <div className="sub">{t("searchUsersEmpty")}</div>
       )}

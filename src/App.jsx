@@ -19,6 +19,7 @@ import { guardianTokenFromLocation, policyFromLocation } from "./lib/guardianLin
 import { myConsentStatus, refreshConsentState } from "./lib/remote";
 import { forgetConsentStatus, signupGateSettled } from "./lib/useConsentStatus";
 import { clearSession } from "./lib/sessionTimer";
+import { onStorageFailure } from "./db/db";
 import HomeScreen from "./components/home/HomeScreen";
 import BottomNav from "./components/shared/BottomNav";
 import ErrorBoundary from "./components/shared/ErrorBoundary";
@@ -230,6 +231,10 @@ function RoutedShell() {
   // Lives here rather than in App: it needs showToast, and UIProvider only
   // wraps this half of the tree.
   useBadgeWatcher({ profile, interests, entries, photos, updateProfile, showToast, t });
+
+  // A save on this device failed (lib db.js): the change is on screen but
+  // may not be there next time, so the student is told.
+  useEffect(() => onStorageFailure(() => showToast(t("storageFailed"), 8000)), [showToast, t]);
 
   // Escape closes whatever's open, the same as tapping the backdrop —
   // useful on a keyboard/desktop where there's no "outside" to tap.

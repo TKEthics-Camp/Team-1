@@ -4,6 +4,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import { useAuth } from "../../store/AuthContext";
 import { useUI } from "../../ui/UIContext";
 import { pullWatchedInterests } from "../../lib/remote";
+import LoadFailed from "../shared/LoadFailed";
 import Sheet from "../shared/Sheet";
 import Tree from "../shared/Tree";
 import PersonAvatar from "../shared/PersonAvatar";
@@ -21,18 +22,20 @@ export default function WatchingSheet() {
   const { closeSheet } = useUI();
   const navigate = useNavigate();
   const location = useLocation();
-  const [state, setState] = useState(/** @type {{ loading: boolean, items: any[] }} */ ({ loading: true, items: [] }));
+  const [state, setState] = useState(/** @type {{ loading: boolean, items: any[], failed?: boolean }} */ ({ loading: true, items: [] }));
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!user) { setState({ loading: false, items: [] }); return; }
     let cancelled = false;
+    setState({ loading: true, items: [] });
     pullWatchedInterests(user.id).then((items) => {
-      if (!cancelled) setState({ loading: false, items });
+      if (!cancelled) setState({ loading: false, items: items || [], failed: items === null });
     });
     return () => { cancelled = true; };
-  }, [user]);
+  }, [user, attempt]);
 
-  const { loading, items } = state;
+  const { loading, items, failed } = state;
 
   function open(item) {
     closeSheet();
@@ -47,6 +50,8 @@ export default function WatchingSheet() {
 
       {loading ? (
         <div className="sub">{t("profileLoading")}</div>
+      ) : failed ? (
+        <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />
       ) : items.length === 0 ? (
         <div className="sub">{t("watchingEmpty")}</div>
       ) : (

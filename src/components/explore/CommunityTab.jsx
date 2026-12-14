@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "../../i18n/I18nContext";
 import { useAuth } from "../../store/AuthContext";
 import { pullFeed } from "../../lib/remote";
+import LoadFailed from "../shared/LoadFailed";
 import EmptyState from "../shared/EmptyState";
 import PostCard from "./PostCard";
 
@@ -12,19 +13,21 @@ import PostCard from "./PostCard";
 export default function CommunityTab() {
   const { t } = useI18n();
   const { user } = useAuth();
-  const [posts, setPosts] = useState(/** @type {any[] | null} */ (null)); // null = still loading
+  const [posts, setPosts] = useState(/** @type {any[] | null | false} */ (null)); // null = still loading, false = couldn't
   const [gone, setGone] = useState(/** @type {string[]} */ ([]));     // hidden locally the moment you block/report
 
   const load = useCallback(() => {
     if (!user) { setPosts([]); return; }
     let cancelled = false;
-    pullFeed(user.id).then((rows) => { if (!cancelled) setPosts(rows); });
+    setPosts((p) => (p === false ? null : p)); // a retry shows "Loading" again
+    pullFeed(user.id).then((rows) => { if (!cancelled) setPosts(rows || false); });
     return () => { cancelled = true; };
   }, [user]);
 
   useEffect(() => load(), [load]);
 
   if (posts === null) return <div className="sub">{t("feedLoading")}</div>;
+  if (posts === false) return <LoadFailed onRetry={load} />;
 
   const visible = posts.filter((p) => !gone.includes(p.id));
   if (!visible.length) {

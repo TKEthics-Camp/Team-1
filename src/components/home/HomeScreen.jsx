@@ -44,7 +44,7 @@ export default function HomeScreen() {
   // rather than a saved preference — it's a way of looking, not a setting.
   const [zoomedOut, setZoomedOut] = useState(false);
 
-  const due = dueNudges(interests, entries, dismissed);
+  const due = dueNudges(interests, entries, photos, dismissed);
   const memory = getResurfacedMemory(interests, photos, entries);
   const { streak, restingNow } = globalStreakDetail(entries, photos);
 

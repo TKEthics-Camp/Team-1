@@ -205,7 +205,7 @@ Route `/user/:userId/interest/:interestId`. Read-only with respect to the owner'
 - **Avatar editor.** Free always: 6 skin tones, 7 hair colours, 7 outfit colours. Purchasable: 8 hair styles and 5 outfit styles beyond the defaults. Identity does not cost coins; variety does.
 - Coin balance and a link to the Market.
 - **Stats:** one row of four numbers — streak, trees, photos, entries. How many items are public is in the note under "Let others find me".
-- **Theme:** White, Black, or System (`DEFAULT_THEME = "system"`), as a segmented switch.
+- **Theme:** Light, Dark, or System (`DEFAULT_THEME = "system"`), as a segmented switch.
 - Language toggle. Sound effects as a switch row.
 - **Reminders:** asks for permission the first time; if the student said no, says where to turn it back on (browser settings, or Settings › Forest › Notifications on iPhone).
 - **"Let others find me"** — the account-level discovery toggle, a switch row beside sound with its explanation as the group's footnote; off by default, absent on guardian-consent accounts.
@@ -400,6 +400,7 @@ Individuals have no email. `usernameToEmail` lowercases the username, replaces e
 - **Schema drift is handled:** a push rejected for an unknown column drops that column and retries.
 - **On sign-in** a one-time reconciliation pushes local records the server lacks and pulls server records the device lacks. A local record the server lacks but has confirmed holding before (the per-account list in `src/lib/seenRemote.js`) was erased on another device — Erase now, the 30-day sweep, Clear all data — and is erased here too rather than uploaded again; this only happens when the whole garden was pulled successfully. Photos and voice notes whose bytes never reached Storage are uploaded then too, and count as unsynced until they are. Sign-in also moves a student's login address to match their current username, for accounts renamed before renames did that.
 - **The newest edit wins.** Every edit is stamped with `updatedAt` when it is made (`touched` in StoreContext), not when it is pushed. For a record both sides have, reconciliation pulls the server's copy if it is newer and pushes this device's if it is (`src/lib/newestEdit.js`). The server refuses any update carrying an older stamp than the row it already has (`keep_newest_edit`, `20261017010000`).
+- **Coins sync as changes, not totals.** Each earn or spend is one event with its own id (`src/lib/coins.js`), kept on the profile until the server confirms it and retried like any other push. `apply_coin_event()` (`20261211000000`) adds each id once and hands over a purchased item in the same step as its charge. On sign-in the total is the server's plus whatever it hasn't heard. Two devices spending offline can take a balance below zero; later logs pay it back.
 - **Shared devices:** if a different account signs in over a previous account's cache, the cache is wiped first. The app's language is only ever taken from the signed-in account's own profile.
 - Signing out wipes the local cache entirely.
 
@@ -620,6 +621,7 @@ The demo garden. The guided mascot tour. The per-tree visibility toggle. The "wh
 | 20261017000000 | deleted accounts' files swept by the worker |
 | 20261017010000 | the newest edit wins; photos get updated_at |
 | 20261017020000 | drop users.bio |
+| 20261211000000 | coins as events, each applied once |
 
 ---
 

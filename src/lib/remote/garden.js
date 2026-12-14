@@ -111,7 +111,7 @@ export async function deleteAllMine(userId) {
 // and which ones went missing was arbitrary. Ordered so the pages can't overlap.
 const PULL_PAGE = 1000;
 
-async function selectAllUnder(table, interestIds) {
+export async function selectAllUnder(table, interestIds) {
   let rows = [];
   for (let from = 0; ; from += PULL_PAGE) {
     const { data, error } = await supabase

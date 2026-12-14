@@ -13,6 +13,7 @@ import * as db from "../db/db";
 import * as remoteApi from "../lib/remote";
 import { saveSeen } from "../lib/seenRemote";
 import { DEFAULT_THEME } from "../lib/constants";
+import { withCoinsConfirmed } from "../lib/coins";
 
 /**
  * @param {object} deps
@@ -23,12 +24,13 @@ import { DEFAULT_THEME } from "../lib/constants";
  * @param {(fn: (prev: Set<string>) => Set<string>) => void} deps.setPendingSyncIds
  * @param {(fn: (list: any[]) => any[]) => void} deps.setPhotos
  * @param {(fn: (list: any[]) => any[]) => void} deps.setEntries
+ * @param {(fn: (profile: any) => any) => void} [deps.changeProfile]
  * @param {any} [deps.local]   Dexie wrapper (get/put/getAll); injectable for tests
  * @param {any} [deps.remote]  lib/remote; injectable for tests
  */
 export function createSyncEngine({
   userRef, profileRef, pendingSyncRef, seenRef,
-  setPendingSyncIds, setPhotos, setEntries,
+  setPendingSyncIds, setPhotos, setEntries, changeProfile = () => {},
   local = db, remote = remoteApi,
 }) {
   let seenSaveTimer = null;
@@ -131,6 +133,43 @@ export function createSyncEngine({
     return ok;
   }
 
+  // Coins earned and spent, sent one at a time and oldest first until none
+  // are waiting (see lib/coins). One run at a time, so answers can't arrive
+  // out of order; an event added meanwhile is picked up by the same run.
+  let coinRun = null;
+  let coinsConfirmed = 0;
+  function pushCoins() {
+    if (!coinRun) coinRun = sendCoins().finally(() => { coinRun = null; });
+    return coinRun;
+  }
+  async function sendCoins() {
+    const user = userRef.current;
+    if (!user) return false;
+    for (;;) {
+      const p = profileRef.current;
+      // Signed out, or someone else's cached profile: not this account's coins.
+      if (!p || (p.userId && p.userId !== user.id)) return false;
+      const waiting = p.coinEvents || [];
+      if (!waiting.length) { markSyncResult("profile", "coins", true); return true; }
+      // Owed from the start, not just once it fails: logging out before the
+      // answer arrives would erase the only copy.
+      markSyncResult("profile", "coins", false);
+
+      let done = null, server = null;
+      const result = await remote.applyCoinEvent(waiting[0]);
+      if (result.status === "ok") {
+        done = [waiting[0].id];
+        server = result.server;
+      } else if (result.status === "unsupported" && await remote.saveCoinTotals(user.id, p)) {
+        done = waiting.map((ev) => ev.id);
+      }
+      if (!done || !userRef.current || userRef.current.id !== user.id) return false;
+      coinsConfirmed++;
+      const ids = done, answer = server;
+      changeProfile((cur) => withCoinsConfirmed(cur, ids, answer));
+    }
+  }
+
   // Retries whatever's still pending, using each record's current Dexie
   // copy. Runs on a timer, when the connection comes back, after sign-in
   // sync, and on demand from the sync indicator.
@@ -149,6 +188,7 @@ export function createSyncEngine({
     for (const key of keys) {
       const sep = key.indexOf(":");
       const store = key.slice(0, sep), id = key.slice(sep + 1);
+      if (key === "profile:coins") { await pushCoins(); continue; }
       if (store === "profile") {
         const p = profileRef.current;
         if (!p || !PROFILE_FIELD_PUSH[id]) { markSyncResult(store, id, true); continue; }
@@ -169,6 +209,9 @@ export function createSyncEngine({
     markSeen, markSyncResult,
     pushInterest, pushEntry, pushPhotoRow,
     uploadPhotoFile, uploadEntryAudio, pushEntryOrAudio, pushPhotoOrFile,
-    pushProfileField, retryPending,
+    pushProfileField, pushCoins, retryPending,
+    // How many coin changes the server has confirmed so far, so sign-in sync
+    // can tell that a total it fetched has gone out of date.
+    coinsConfirmed: () => coinsConfirmed,
   };
 }

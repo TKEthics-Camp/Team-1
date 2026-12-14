@@ -12,6 +12,37 @@ db.version(1).stores({
   entries: "id",
 });
 
+// A save on this device can fail: the phone is out of space, or the browser
+// is refusing storage (some private modes). Most saves aren't waited on, so
+// a failure used to pass silently: the screen showed the change, and it was
+// gone the next time the app opened. Now every failure is reported to
+// whoever is listening (App shows a message), at most once a minute so a
+// burst of failed saves is one message.
+const failureListeners = new Set();
+let lastFailureAt = -Infinity;
+const FAILURE_QUIET_MS = 60000;
+
+/** @param {(err: unknown) => void} fn  @returns {() => void} stop listening */
+export function onStorageFailure(fn) {
+  failureListeners.add(fn);
+  return () => { failureListeners.delete(fn); };
+}
+
+/** @param {unknown} err */
+export function reportStorageFailure(err) {
+  console.error("Saving on this device failed:", err);
+  const now = Date.now();
+  if (now - lastFailureAt < FAILURE_QUIET_MS) return;
+  lastFailureAt = now;
+  failureListeners.forEach((fn) => fn(err));
+}
+
+// Reported rather than thrown: nearly every caller fires and forgets, and an
+// unhandled rejection would only reach the console. Resolves to false.
+function reported(promise) {
+  return promise.catch((err) => { reportStorageFailure(err); return false; });
+}
+
 export function getAll(store) {
   return db[store].toArray();
 }
@@ -21,11 +52,11 @@ export function get(store, id) {
 }
 
 export function put(store, obj) {
-  return db[store].put(obj);
+  return reported(db[store].put(obj));
 }
 
 export function del(store, id) {
-  return db[store].delete(id);
+  return reported(db[store].delete(id));
 }
 
 export function clearAll() {

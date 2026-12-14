@@ -3,14 +3,20 @@
 // copy at once, then tells the server (see syncEngine for retries).
 import { put } from "../db/db";
 import { DECORATIONS, HAIR_STYLES, OUTFIT_STYLES } from "../lib/constants";
-import {
-  updateDisplayName, joinClass as joinClassRemote, updateCoins,
-  updateOwnedDecorations, updateOwnedHair, updateOwnedOutfits, syncLoginToUsername,
-} from "../lib/remote";
+import { updateDisplayName, joinClass as joinClassRemote, syncLoginToUsername } from "../lib/remote";
+import { coinEvent, withCoinEvent } from "../lib/coins";
 
 /** @param {import("./storeContextTypes").StoreCtx} ctx */
 export function createProfileActions(ctx) {
-  const { setProfileState, profileRef, userRef, sync } = ctx;
+  const { setProfileState, profileRef, userRef, sync, changeProfile } = ctx;
+
+  // Takes the coins and hands over the item as one event, so neither
+  // reaches the server without the other.
+  function buy(kind, item) {
+    const ev = coinEvent(-item.price, kind, item.id);
+    changeProfile((p) => withCoinEvent(p, ev));
+    sync.pushCoins();
+  }
 
   return {
     saveProfile(rec) {
@@ -113,13 +119,7 @@ export function createProfileActions(ctx) {
       if (!deco) return false;
       const owned = p.ownedDecorations || [];
       if (owned.includes(id) || (p.coins || 0) < deco.price) return false;
-      const next = { ...p, coins: (p.coins || 0) - deco.price, ownedDecorations: [...owned, id] };
-      setProfileState(next);
-      put("meta", next);
-      if (userRef.current) {
-        updateCoins(userRef.current.id, next.coins);
-        updateOwnedDecorations(userRef.current.id, next.ownedDecorations);
-      }
+      buy("decoration", deco);
       return true;
     },
     equipDecoration(id) {
@@ -147,18 +147,7 @@ export function createProfileActions(ctx) {
       const owned = p[ownedKey] || [];
       const alreadyOwned = item.price === 0 || owned.includes(id) || p.accountType === "org";
       if (!alreadyOwned && (p.coins || 0) < item.price) return false;
-      const next = {
-        ...p,
-        coins: alreadyOwned ? p.coins || 0 : (p.coins || 0) - item.price,
-        [ownedKey]: alreadyOwned ? owned : [...owned, id],
-      };
-      setProfileState(next);
-      put("meta", next);
-      if (!alreadyOwned && userRef.current) {
-        updateCoins(userRef.current.id, next.coins);
-        if (kind === "hair") updateOwnedHair(userRef.current.id, next.ownedHair);
-        else updateOwnedOutfits(userRef.current.id, next.ownedOutfits);
-      }
+      if (!alreadyOwned) buy(kind === "hair" ? "hair" : "outfit", item);
       return true;
     },
   };

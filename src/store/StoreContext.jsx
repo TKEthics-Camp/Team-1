@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { getAll, put, del, clearAll as dbClearAll } from "../db/db";
+import { getAll, put, del, clearAll as dbClearAll, reportStorageFailure } from "../db/db";
 import { TRASH_DAYS, normalizeTheme } from "../lib/constants";
 import { useAuth } from "./AuthContext";
 import {
   deleteRemoteInterest, deleteRemoteEntry, deleteRemotePhoto,
-  pullMine, pullUserRow, updateDisplayName, setMyClassCode, updateCoins,
+  pullMine, pullUserRow, updateDisplayName, setMyClassCode,
   updateOwnedDecorations, updateOwnedHair, updateOwnedOutfits, syncLoginToUsername,
 } from "../lib/remote";
 import { loadPendingSync, savePendingSync, forgetPendingSync } from "../lib/pendingSync";
@@ -102,10 +102,23 @@ function useStoreValue() {
     if (prev !== user.id) seenRef.current = { userId: user.id, keys: loadSeen(user.id) };
   }, [user]);
 
+  // A change to the profile, on screen and on this device at once. The ref
+  // moves straight away too, so a second change (or a push) in the same
+  // moment sees the first. `fn` may run more than once, so it must be pure.
+  const [changeProfile] = useState(() => (/** @type {(p: any) => any} */ fn) => {
+    if (profileRef.current) profileRef.current = fn(profileRef.current);
+    setProfileState((p) => {
+      if (!p) return p;
+      const next = fn(p);
+      put("meta", next);
+      return next;
+    });
+  });
+
   // Built once: everything it reads is a ref or a state setter, so one copy
   // stays correct for the life of the provider.
   const [sync] = useState(() => createSyncEngine({
-    userRef, profileRef, pendingSyncRef, seenRef, setPendingSyncIds, setPhotos, setEntries,
+    userRef, profileRef, pendingSyncRef, seenRef, setPendingSyncIds, setPhotos, setEntries, changeProfile,
   }));
 
   // Retry what's pending on a timer while the app is open, and the moment
@@ -160,7 +173,9 @@ function useStoreValue() {
         setLoading(false);
       })
       .catch((e) => {
-        console.error("Storage unavailable:", e);
+        // Nothing could be read, so the garden shows empty. Say why, or it
+        // looks like everything was lost.
+        reportStorageFailure(e);
         setLoading(false);
       });
   }, []);
@@ -188,6 +203,7 @@ function useStoreValue() {
     reconciledForRef.current = user.id;
 
     (async () => {
+      const coinsBefore = sync.coinsConfirmed();
       const [userRow, remote] = await Promise.all([pullUserRow(user.id), pullMine(user.id)]);
 
       // Signed out while that was on its way: this device's copy has been
@@ -233,7 +249,11 @@ function useStoreValue() {
       } else if (userRow) {
         const { patch, push } = profileFromServer(
           profileRef.current, userRow, user.id,
-          (field) => pendingSyncRef.current.has("profile:" + field),
+          // Coins are added to the server's total, not sent over it, so the
+          // only bad time to take it is if it changed while on its way here.
+          (field) => (field === "coins"
+            ? sync.coinsConfirmed() !== coinsBefore
+            : pendingSyncRef.current.has("profile:" + field)),
         );
         if (Object.keys(patch).length) {
           const next = /** @type {import("../lib/types").Profile} */ ({ ...profileRef.current, ...patch });
@@ -244,7 +264,6 @@ function useStoreValue() {
         if (push.ownedDecorations) updateOwnedDecorations(user.id, push.ownedDecorations);
         if (push.ownedHair) updateOwnedHair(user.id, push.ownedHair);
         if (push.ownedOutfits) updateOwnedOutfits(user.id, push.ownedOutfits);
-        if (push.coins != null) updateCoins(user.id, push.coins);
         if (push.classCode) setMyClassCode(push.classCode);
         if (push.displayName) updateDisplayName(user.id, push.displayName);
       }
@@ -328,6 +347,9 @@ function useStoreValue() {
         ...latestEntries.filter((e) => e.audio && !e.audioPath && !pushing.has(e.id)).map((e) => sync.uploadEntryAudio(e, user.id)),
       ]);
 
+      // Coins the server hasn't confirmed, including any from a session that
+      // was closed before it could find out they had failed.
+      sync.pushCoins();
       // Edits that failed last time the app was open — now, rather than
       // waiting 45 seconds for the timer, so a student who opens the app,
       // glances and closes it again still gets them up.
@@ -341,7 +363,7 @@ function useStoreValue() {
   const actions = useMemo(() => {
     const ctx = {
       setProfileState, setInterests, setPhotos, setEntries, setProfileCheck, setProfileCheckTick,
-      profileRef, userRef, sync,
+      profileRef, userRef, sync, changeProfile,
     };
     return {
       ...createProfileActions(ctx),
@@ -349,7 +371,7 @@ function useStoreValue() {
       ...createTrashActions(ctx),
       ...createAccountActions(ctx),
     };
-  }, [sync]);
+  }, [sync, changeProfile]);
 
   // An entry or photo only counts while its tree does. One logged on this
   // device under a tree that was deleted on another stays stored (it can come

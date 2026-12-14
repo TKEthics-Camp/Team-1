@@ -1,4 +1,6 @@
 import { useI18n } from "../../i18n/I18nContext";
+import { useAuth } from "../../store/AuthContext";
+import { useConsentStatus } from "../../lib/useConsentStatus";
 import Icon from "./Icon";
 
 // Private / Public choice, shared by journal entries and photos — what it
@@ -7,8 +9,15 @@ import Icon from "./Icon";
 // account is discoverable, its public entries are visible to others. A
 // photo's flag works the same way, through photos_select and the storage
 // policy on its file.
+//
+// Not offered at all to an account under a no-sharing guardian consent: the
+// server refuses anything public from it, so a public entry would never
+// save there and would sit on this device as unsynced for good.
 export default function VisRow({ value, onChange }) {
   const { t } = useI18n();
+  const { user } = useAuth();
+  const consent = useConsentStatus(user && user.id);
+  if (consent && consent.disclosure_locked) return null;
   const options = [
     ["private", "lock", t("visPrivate")],
     ["public", "globe", t("visPublic")],

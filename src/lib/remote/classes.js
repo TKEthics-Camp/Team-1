@@ -103,7 +103,8 @@ export async function fetchClassmates(userId, classCode) {
     .neq("account_type", "org");
   if (error) {
     console.error("Sync (fetch classmates) failed:", error);
-    return [];
+    // null, not an empty class: the screen says it couldn't load.
+    return null;
   }
   return (data || []).map((u) => ({ ...u, avatar: parseAvatar(u.avatar) }));
 }

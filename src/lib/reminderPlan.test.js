@@ -14,13 +14,27 @@ const nameOf = (it) => it.name;
 const NOW = new Date(2026, 9, 14, 9, 0, 0);
 const DAY = 86400000;
 
-function plan(interests, entries = [], now = NOW) {
-  return planReminders({ interests, entries, photos: [], nameOf, t, now });
+function plan(interests, entries = [], now = NOW, photos = []) {
+  return planReminders({ interests, entries, photos, nameOf, t, now });
 }
 
 describe("planReminders", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); });
   afterEach(() => { vi.useRealTimers(); });
+
+  it("counts a photo taken today as today's log", () => {
+    const p = plan([{ id: "a", name: "Piano", createdAt: NOW.getTime() }], [], NOW,
+      [{ id: "p1", interestId: "a", createdAt: NOW.getTime() - 3600000 }])
+      .filter((r) => r.title === "Forest");
+    expect(p[0].at).toEqual(new Date(2026, 9, 15, 17, 0, 0));
+  });
+
+  it("does the same for the reminder on Home", async () => {
+    const { dueNudges } = await import("./reminders");
+    const piano = { id: "a", name: "Piano" };
+    expect(dueNudges([piano], [], [], {})).toEqual([piano]);
+    expect(dueNudges([piano], [], [{ id: "p1", interestId: "a", createdAt: NOW.getTime() }], {})).toEqual([]);
+  });
 
   it("plans a reminder at 5 pm on each of the next seven days for an every-day hobby", () => {
     const p = plan([{ id: "a", name: "Piano", createdAt: NOW.getTime() }])

@@ -27,10 +27,20 @@
  * @property {string|null} [equippedDecoration]
  * @property {string[]} [ownedHair]
  * @property {string[]} [ownedOutfits]
+ * @property {CoinEvent[]} [coinEvents]   earned or spent, not yet confirmed by the server (see lib/coins)
  * @property {string[]} [earnedBadges]
  * @property {number} [createdAt]
  * @property {boolean} [soundOn]
  * @property {string} [userId]       whose profile this is; a cache from another account is wiped
+ */
+
+/**
+ * One change to the coin total.
+ * @typedef {object} CoinEvent
+ * @property {string} id
+ * @property {number} delta
+ * @property {"decoration" | "hair" | "outfit" | null} kind
+ * @property {string | null} item
  */
 
 /**

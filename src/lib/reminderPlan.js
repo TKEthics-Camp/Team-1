@@ -30,9 +30,11 @@ export function planReminders({ interests, entries, photos, nameOf, t, now = new
   const dayStart = new Date(now);
   dayStart.setHours(0, 0, 0, 0);
   const todayKey = dateKey(now);
-  const loggedToday = new Set(
-    entries.filter((e) => e.date === todayKey && !e.deletedAt).map((e) => e.interestId)
-  );
+  // A photo is a log too, so either one means today is done.
+  const loggedToday = new Set([
+    ...entries.filter((e) => e.date === todayKey && !e.deletedAt).map((e) => e.interestId),
+    ...photos.filter((p) => dateKey(new Date(p.createdAt)) === todayKey && !p.deletedAt).map((p) => p.interestId),
+  ]);
 
   // 1) One reminder a day naming every hobby set for that day. Today leaves
   //    out whatever is already logged; later days can't know yet, and are

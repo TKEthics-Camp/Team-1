@@ -79,14 +79,53 @@ export async function markOnboardingComplete(userId) {
   if (error) console.error("Sync (onboarding complete) failed:", error);
 }
 
-export async function updateCoins(userId, coins) {
-  const { error } = await supabase.from("users").update({ coins }).eq("id", userId);
-  if (error) console.error("Sync (coins) failed:", error);
+// One earn or spend (see lib/coins). Safe to send twice: the server applies
+// each event's id once, and answers with the account as it now stands.
+// "unsupported" is a database without migration 20261211000000.
+/** @param {import("../types").CoinEvent} ev */
+export async function applyCoinEvent(ev) {
+  try {
+    const { data, error } = await supabase.rpc("apply_coin_event", {
+      p_id: ev.id, p_delta: ev.delta, p_kind: ev.kind, p_item: ev.item,
+    });
+    if (error && error.code === "PGRST202") return { status: "unsupported" };
+    if (error) { console.error("Sync (coins) failed:", error); return { status: "failed" }; }
+    return {
+      status: "ok",
+      server: {
+        coins: data.coins,
+        ownedDecorations: data.owned_decorations,
+        ownedHair: data.owned_hair,
+        ownedOutfits: data.owned_outfits,
+      },
+    };
+  } catch (err) {
+    console.error("Sync (coins) threw:", err);
+    return { status: "failed" };
+  }
 }
 
-// Coins spent on a decoration/hair/outfit style already sync (see
-// updateCoins) — without these, what was actually bought didn't, so
-// signing out spent the coins for good but lost the purchase.
+// For that older database only: the total and everything bought, in one
+// write so neither can land without the other.
+export async function saveCoinTotals(userId, profile) {
+  try {
+    const { error } = await supabase.from("users").update({
+      coins: profile.coins || 0,
+      owned_decorations: profile.ownedDecorations || [],
+      owned_hair: profile.ownedHair || [],
+      owned_outfits: profile.ownedOutfits || [],
+    }).eq("id", userId);
+    if (error) { console.error("Sync (coin totals) failed:", error); return false; }
+    return true;
+  } catch (err) {
+    console.error("Sync (coin totals) threw:", err);
+    return false;
+  }
+}
+
+// Purchases normally reach the server with the coins that paid for them
+// (applyCoinEvent). These three are for sign-in sync, putting back an item
+// bought before purchases were synced at all.
 export async function updateOwnedDecorations(userId, ownedDecorations) {
   const { error } = await supabase.from("users").update({ owned_decorations: ownedDecorations }).eq("id", userId);
   if (error) console.error("Sync (owned decorations) failed:", error);
